@@ -241,7 +241,9 @@ async function simpan(req, env, site, sesi) {
   const fotoBaru = new Set(files.map(f => f.path));
   for (const e of b.edits) {
     if (!e || !SLOT_ID.test(e.id)) throw err(400, 'Posisi foto tidak valid.');
-    if (e.foto != null && !fotoBaru.has(e.foto)) throw err(400, 'Foto untuk posisi ' + e.id + ' belum diunggah.');
+    if (e.foto != null && !fotoBaru.has(e.foto) && !(typeof e.foto === 'string' && e.pakaiLagi)) throw err(400, 'Foto untuk posisi ' + e.id + ' belum diunggah.');
+    if (e.foto != null && e.pakaiLagi && (!amanPath(e.foto) || !IMG_EXT.test(e.foto) || DILINDUNGI.test(e.foto))) throw err(400, 'Foto tidak valid: ' + e.foto);
+    if (e.foto != null && e.kosong) throw err(400, 'Posisi ' + e.id + ' tidak bisa diganti dan dikosongkan sekaligus.');
   }
   const pesan = String(b.message || 'Dashboard: perbarui foto').slice(0, 120) + ` — oleh ${sesi.u}`;
 
@@ -250,6 +252,7 @@ async function simpan(req, env, site, sesi) {
     let h = html;
     for (const e of b.edits) {
       if (e.foto != null) h = setFoto(h, e.id, e.foto, lama);
+      if (e.kosong === true) h = kosongkanFoto(h, e.id); // foto lama TIDAK dihapus → masuk "Foto Tidak Terpakai"
       if (typeof e.judul === 'string') { h = setTeks(h, 'data-af-t', e.id, teks(e.judul, 150)); h = setAlt(h, e.id, teks(e.judul, 150)); }
       if (typeof e.k === 'string') h = setTeks(h, 'data-af-k', e.id, teks(e.k, 300));
       if (typeof e.k2 === 'string') h = setTeks(h, 'data-af-k2', e.id, teks(e.k2, 150));
@@ -328,13 +331,26 @@ function setFoto(html, id, path, lama) {
   if (/data-af-kunci/.test(tag)) throw err(403, 'Posisi ini dikunci.');
   if (m[1].toLowerCase() === 'img') {
     const old = getAttr(tag, 'src'); if (old) lama.push(old);
-    tag = delAttr(setAttr(tag, 'src', escAttr(path)), 'srcset');
+    tag = delAttr(delAttr(setAttr(tag, 'src', escAttr(path)), 'srcset'), 'data-af-kosong');
   } else {
     const style = getAttr(tag, 'style') || '';
     const u = style.match(/--img\s*:\s*url\(\s*(['"]?)([^'")]+)\1\s*\)/);
     if (u) lama.push(u[2]);
     const sisa = style.replace(/--img\s*:\s*url\([^)]*\)\s*;?/g, '').trim().replace(/^;+/, '');
     tag = setAttr(tag, 'style', escAttr(`--img:url('${path}')` + (sisa ? ';' + sisa : '')));
+  }
+  return html.slice(0, m.index) + tag + html.slice(m.index + m[0].length);
+}
+const GIF_KOSONG = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+function kosongkanFoto(html, id) {
+  const m = cariSatu(html, new RegExp(`<([a-zA-Z][\\w-]*)\\b[^>]*?\\sdata-af="${id}"[^>]*>`, 'g'), id);
+  let tag = m[0];
+  if (/data-af-kunci/.test(tag)) throw err(403, 'Posisi ini dikunci.');
+  if (m[1].toLowerCase() === 'img') {
+    tag = setAttr(delAttr(setAttr(tag, 'src', GIF_KOSONG), 'srcset'), 'data-af-kosong', '');
+  } else {
+    const sisa = (getAttr(tag, 'style') || '').replace(/--img\s*:\s*url\([^)]*\)\s*;?/g, '').trim().replace(/^;+/, '');
+    tag = sisa ? setAttr(tag, 'style', escAttr(sisa)) : delAttr(tag, 'style');
   }
   return html.slice(0, m.index) + tag + html.slice(m.index + m[0].length);
 }

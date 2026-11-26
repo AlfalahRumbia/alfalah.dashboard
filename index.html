@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>Dashboard Foto · Al-Falah Rumbia</title>
+  <title>Dashboard Admin Website alfalahrumbia.com</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -1258,6 +1258,75 @@
       }
     }
 
+    /* ===== login ===== */
+    .login-brand {
+      margin: 0 0 22px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: .02em;
+      color: var(--site);
+      text-transform: none
+    }
+
+    .login-title {
+      font-size: 26px;
+      margin-bottom: 6px
+    }
+
+    .login-sub {
+      margin: 0 0 22px;
+      font-size: 14px;
+      color: var(--muted)
+    }
+
+    .pw-wrap {
+      position: relative
+    }
+
+    .pw-wrap .in {
+      padding-right: 46px
+    }
+
+    .pw-eye {
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 38px;
+      height: 38px;
+      border: 0;
+      background: none;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--muted);
+      display: grid;
+      place-items: center
+    }
+
+    .pw-eye:hover {
+      background: #F1EEE4;
+      color: var(--ink)
+    }
+
+    .pw-eye:focus-visible {
+      outline: 2px solid var(--site);
+      outline-offset: 1px
+    }
+
+    .pw-eye svg {
+      width: 20px;
+      height: 20px
+    }
+
+    .pw-eye .eye-off,
+    .pw-eye.on .eye-on {
+      display: none
+    }
+
+    .pw-eye.on .eye-off {
+      display: block
+    }
+
     /* ===== peta halaman ===== */
     .pm {
       display: flex;
@@ -1728,15 +1797,26 @@
   <!-- ================= LOGIN ================= -->
   <section id="scrLogin" class="gate hidden">
     <form id="loginForm" class="gate-card" autocomplete="on">
-      <div class="brand">
-        <div class="brand-mark">AF</div>
-        <div><b>Dashboard Foto Al-Falah</b><span>Pesantren · SMP · SMK</span></div>
-      </div>
-      <h2 style="font-size:20px;margin-bottom:16px">Masuk admin</h2>
+      <p class="login-brand">Dashboard Admin Website alfalahrumbia.com</p>
+      <h2 class="login-title">Get Started</h2>
+      <p class="login-sub">Welcome to Dashboard Admin Website alfalahrumbia.com - Please Input Username and Password</p>
       <div class="field"><label class="f" for="lgUser">Username</label><input id="lgUser" class="in"
           autocomplete="username" autocapitalize="none" spellcheck="false"></div>
-      <div class="field"><label class="f" for="lgPw">Password</label><input id="lgPw" class="in" type="password"
-          autocomplete="current-password"></div>
+      <div class="field"><label class="f" for="lgPw">Password</label>
+        <div class="pw-wrap"><input id="lgPw" class="in" type="password" autocomplete="current-password">
+          <button type="button" class="pw-eye" id="lgEye" aria-label="Perlihatkan password" aria-pressed="false"
+            title="Perlihatkan password">
+            <svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path
+                d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+            </svg>
+          </button>
+        </div>
+      </div>
       <button class="btn primary" style="width:100%;justify-content:center;padding:12px">Masuk</button>
       <div id="lgErr" class="err"></div>
       <p class="muted" style="font-size:12px;margin:12px 0 0">Lupa password atau belum punya akun? Hubungi admin utama.
@@ -1901,7 +1981,7 @@
           const tx = a => { const t = el.querySelector(`[${a}="${CSS.escape(id)}"]`); return t ? t.textContent.trim() : null; };
           const slot = {
             id, sec, jenisFoto: f.tagName === 'IMG' ? 'img' : 'bg',
-            src: f.tagName === 'IMG' ? f.getAttribute('src') : bgDari(f),
+            src: f.tagName === 'IMG' ? (f.hasAttribute('data-af-kosong') ? null : f.getAttribute('src')) : bgDari(f),
             judul: tx('data-af-t'), k: tx('data-af-k'), k2: tx('data-af-k2')
           };
           sec.slots.push(slot); semuaSlot.set(id, slot);
@@ -1947,13 +2027,20 @@
       if (sesi && sesi.exp > Date.now()) { S.sesi = sesi; masuk(); }
       else { localStorage.removeItem(KEY_SESI); show('scrLogin'); setTimeout(() => $('#lgUser').focus(), 50); }
     }
+    $('#lgEye').onclick = () => {
+      const inp = $('#lgPw'), b = $('#lgEye'), tampil = inp.type === 'password';
+      inp.type = tampil ? 'text' : 'password';
+      b.classList.toggle('on', tampil); b.setAttribute('aria-pressed', tampil);
+      const t = tampil ? 'Sembunyikan password' : 'Perlihatkan password'; b.title = t; b.setAttribute('aria-label', t);
+      inp.focus(); const n = inp.value.length; try { inp.setSelectionRange(n, n); } catch (x) { }
+    };
     $('#loginForm').onsubmit = async e => {
       e.preventDefault();
       const user = $('#lgUser').value.trim(), pass = $('#lgPw').value, err = $('#lgErr');
       err.textContent = '';
       if (!user || !pass) return err.textContent = 'Isi username dan password.';
       busy(true, 'Masuk…');
-      try { const r = await api('login', { body: { user, pass } }); S.sesi = r; localStorage.setItem(KEY_SESI, JSON.stringify(r)); $('#lgPw').value = ''; busy(false); masuk(); }
+      try { const r = await api('login', { body: { user, pass } }); S.sesi = r; localStorage.setItem(KEY_SESI, JSON.stringify(r)); $('#lgPw').value = ''; $('#lgPw').type = 'password'; $('#lgEye').classList.remove('on'); busy(false); masuk(); }
       catch (x) { busy(false); err.textContent = x.message; $('#lgPw').select(); }
     };
     function masuk() {
@@ -2040,7 +2127,7 @@
     /* ---------- PETA HALAMAN ---------- */
     function nilaiSlot(slot) {
       const p = S.pending.get(slot.id) || {};
-      return { src: p.foto ? p.foto.url : imgUrl(slot.src), judul: p.judul ?? slot.judul, k: p.k ?? slot.k, k2: p.k2 ?? slot.k2, diubah: !!S.pending.get(slot.id) };
+      return { src: p.foto ? p.foto.url : p.pakai ? imgUrl(p.pakai) : p.kosong ? null : imgUrl(slot.src), judul: p.judul ?? slot.judul, k: p.k ?? slot.k, k2: p.k2 ?? slot.k2, diubah: !!S.pending.get(slot.id) };
     }
     function renderPeta(v) {
       const P = S.peta;
@@ -2095,7 +2182,7 @@
     /* ---------- UBAH SATU POSISI ---------- */
     function editSlot(slot) {
       const sec = slot.sec, old = S.pending.get(slot.id) || {};
-      const draft = { foto: old.foto || null, judul: old.judul ?? slot.judul, k: old.k ?? slot.k, k2: old.k2 ?? slot.k2 };
+      const draft = { foto: old.foto || null, pakai: old.pakai || null, kosong: !!old.kosong, judul: old.judul ?? slot.judul, k: old.k ?? slot.k, k2: old.k2 ?? slot.k2 };
       const isHero = /beranda|hero|banner/i.test(sec.nama + ' ' + sec.anchor);
       const nomor = sec.slots.indexOf(slot) + 1;
       const m = openModal(`
@@ -2107,8 +2194,10 @@
         <figure><figcaption>Sesudah</figcaption><div class="ba-th" id="baNew" style="aspect-ratio:${esc(sec.rasio)}"></div><div class="sz" id="baSz"></div></figure>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px">
-        <button class="btn" id="pick">${ICON.img}Pilih foto baru</button>
-        <button class="btn ghost hidden" id="unpick">Pakai foto lama</button>
+        <button class="btn" id="pick">${ICON.img}Unggah foto baru</button>
+        <button class="btn" id="repo">${ICON.img}Pakai foto dari repo</button>
+        ${slot.src ? `<button class="btn danger" id="empty">${ICON.trash}Kosongkan foto</button>` : ''}
+        <button class="btn ghost hidden" id="unpick">Batalkan, pakai foto sekarang</button>
       </div>
       ${slot.judul != null ? `<div class="field"><label class="f">${esc(sec.label.t)}</label><input class="in" id="fT" maxlength="150" value="${esc(draft.judul)}"></div>` : ''}
       ${(slot.k != null || slot.k2 != null) ? `<div class="row">
@@ -2123,23 +2212,30 @@
       <button class="btn primary" id="ok">Simpan ke daftar perubahan</button>
     </div>`);
       const drawNew = () => {
-        const box = $('#baNew', m), sz = $('#baSz', m);
-        if (draft.foto) { box.innerHTML = `<img src="${draft.foto.url}" alt="">`; sz.innerHTML = `${draft.foto.w ? `${draft.foto.w}×${draft.foto.h}px · ` : ''}${fmtKB(draft.foto.orig)} → <b>${fmtKB(draft.foto.size)}</b>`; $('#unpick', m).classList.remove('hidden'); }
-        else { box.innerHTML = slot.src ? `<img src="${esc(imgUrl(slot.src))}" alt="" style="opacity:.45">` : `<div class="slot-empty">${ICON.img}<span>Belum ada foto</span></div>`; sz.textContent = 'Foto tidak diganti'; $('#unpick', m).classList.add('hidden'); }
+        const box = $('#baNew', m), sz = $('#baSz', m), berubah = draft.foto || draft.pakai || draft.kosong;
+        if (draft.foto) { box.innerHTML = `<img src="${draft.foto.url}" alt="">`; sz.innerHTML = `${draft.foto.w ? `${draft.foto.w}×${draft.foto.h}px · ` : ''}${fmtKB(draft.foto.orig)} → <b>${fmtKB(draft.foto.size)}</b>`; }
+        else if (draft.pakai) { box.innerHTML = `<img src="${esc(imgUrl(draft.pakai))}" alt="">`; sz.textContent = 'Foto dari repo: ' + draft.pakai.split('/').pop(); }
+        else if (draft.kosong) { box.innerHTML = `<div class="slot-empty">${ICON.img}<span>Foto dikosongkan</span></div>`; sz.innerHTML = 'Foto sekarang dipindah ke tab <b>Foto Tidak Terpakai</b> (tidak langsung dihapus).'; }
+        else { box.innerHTML = slot.src ? `<img src="${esc(imgUrl(slot.src))}" alt="" style="opacity:.45">` : `<div class="slot-empty">${ICON.img}<span>Belum ada foto</span></div>`; sz.textContent = 'Foto tidak diganti'; }
+        $('#unpick', m).classList.toggle('hidden', !berubah);
       };
       drawNew();
       $('#pick', m).onclick = async () => {
         const f = await pickFile(); if (!f) return;
         busy(true, 'Memperkecil foto…');
-        try { draft.foto = await olahGambar(f, isHero ? S.ukuran.lebarBanner : S.ukuran.lebarGaleri); }
+        try { draft.foto = await olahGambar(f, isHero ? S.ukuran.lebarBanner : S.ukuran.lebarGaleri); draft.pakai = null; draft.kosong = false; }
         catch (e) { toast(esc(e.message), 'bad', 7000); }
         busy(false); drawNew();
       };
-      $('#unpick', m).onclick = () => { draft.foto = null; drawNew(); };
+      $('#unpick', m).onclick = () => { draft.foto = null; draft.pakai = null; draft.kosong = false; drawNew(); };
+      $('#repo', m).onclick = async () => { const p = await pilihDariRepo(sec.rasio); if (p) { draft.pakai = p; draft.foto = null; draft.kosong = false; drawNew(); } };
+      if ($('#empty', m)) $('#empty', m).onclick = () => { draft.kosong = true; draft.foto = null; draft.pakai = null; drawNew(); };
       if ($('#reset', m)) $('#reset', m).onclick = () => { S.pending.delete(slot.id); closeModal(); render(); renderPending(); };
       $('#ok', m).onclick = () => {
         const ch = {};
         if (draft.foto) ch.foto = draft.foto;
+        else if (draft.pakai) ch.pakai = draft.pakai;
+        else if (draft.kosong && slot.src) ch.kosong = true;
         const t = $('#fT', m), k = $('#fK', m), k2 = $('#fK2', m);
         if (t && t.value.trim() !== (slot.judul || '')) ch.judul = t.value.trim();
         if (k && k.value.trim() !== (slot.k || '')) ch.k = k.value.trim();
@@ -2181,6 +2277,11 @@
         for (const [a, key] of [['data-af-t', 'judul'], ['data-af-k', 'k'], ['data-af-k2', 'k2']]) {
           if (typeof p[key] === 'string') { const t = doc.querySelector(`[${a}="${CSS.escape(id)}"]`); if (t) t.textContent = p[key]; }
         }
+        if (p.pakai || p.kosong) {
+          const src = p.pakai || '';
+          if (el.tagName === 'IMG') { el.setAttribute('src', src || 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'); el.removeAttribute('srcset'); }
+          else { const st = (el.getAttribute('style') || '').replace(/--img\s*:\s*url\([^)]*\)\s*;?/g, ''); el.setAttribute('style', (src ? `--img:url('${src}');` : '') + st); }
+        }
         el.setAttribute('data-af-pratinjau', '');
       });
       const base = doc.createElement('base'); base.href = site().url || ''; base.target = '_blank';
@@ -2220,13 +2321,15 @@
         if (p.foto) {
           const path = `foto/${slug(slot.sec.nama)}/${today()}-${slug(p.judul ?? slot.judul ?? id)}-${uid()}.${p.foto.ext}`;
           uploads.push({ path, foto: p.foto }); e.foto = path;
-        }
+        } else if (p.pakai) { e.foto = p.pakai; e.pakaiLagi = true; }
+        else if (p.kosong) e.kosong = true;
         for (const k of ['judul', 'k', 'k2']) if (typeof p[k] === 'string') e[k] = p[k];
         edits.push(e);
       });
       const bagian = [...new Set(edits.map(e => S.peta.slots.get(e.id).sec.nama))];
-      const nFoto = uploads.length, nTeks = edits.length - edits.filter(e => e.foto && !('judul' in e || 'k' in e || 'k2' in e)).length;
-      const message = `Dashboard: ${nFoto ? `ganti ${nFoto} foto` : ''}${nFoto && nTeks ? ' & ' : ''}${nTeks ? `ubah ${nTeks} teks` : ''} (${bagian.join(', ')})`.slice(0, 120);
+      const nFoto = edits.filter(e => e.foto).length, nKos = edits.filter(e => e.kosong).length, nTeks = edits.filter(e => 'judul' in e || 'k' in e || 'k2' in e).length;
+      const bag = [nFoto && `ganti ${nFoto} foto`, nKos && `kosongkan ${nKos} foto`, nTeks && `ubah ${nTeks} teks`].filter(Boolean).join(', ');
+      const message = `Dashboard: ${bag} (${bagian.join(', ')})`.slice(0, 120);
       busy(true, 'Menerbitkan…', '');
       try {
         const files = [];
@@ -2249,6 +2352,33 @@
       }
     }
 
+    /* ---------- PILIH FOTO DARI REPO ---------- */
+    function daftarTakTerpakai() {
+      const dipakai = semuaSrc(S.html);
+      return S.files.files.filter(f => !f.kunci && !dipakai.has(f.rel) && !S.html.includes(f.rel));
+    }
+    async function pilihDariRepo(rasio) {
+      if (!S.files) {
+        busy(true, 'Membaca foto di repo…');
+        try { S.files = await api('files?' + qs()); } catch (e) { busy(false); toast(esc(e.message), 'bad'); return null; }
+        busy(false);
+      }
+      const list = daftarTakTerpakai();
+      return new Promise(res => {
+        const d = document.createElement('div'); d.className = 'modal'; d.style.zIndex = 55;
+        d.innerHTML = `<div class="modal-box xl"><div class="modal-h"><div class="grow"><h2>Pakai foto dari repo</h2><small class="muted">Foto yang sudah ada di repo tapi tidak sedang tampil di halaman.</small></div><button class="btn sm ghost" data-x>${ICON.x}</button></div>
+      <div class="modal-b">${list.length ? `<div class="grid">${list.map(f => `
+        <button class="slot" data-p="${esc(f.rel)}"><div class="slot-th" style="aspect-ratio:${esc(rasio)}"><img src="${esc(imgUrl(f.rel))}" alt="" loading="lazy"></div>
+        <div class="slot-tx"><b>${esc(f.rel.split('/').pop())}</b><small>${esc(f.rel.split('/').slice(0, -1).join('/'))}</small></div></button>`).join('')}</div>`
+            : emptyBox(ICON.img, 'Tidak ada foto tersedia', 'Semua foto di repo sedang dipakai. Gunakan <b>Unggah foto baru</b>.')}</div></div>`;
+        const tutup = v => { d.remove(); res(v); };
+        d.querySelector('[data-x]').onclick = () => tutup(null);
+        d.addEventListener('mousedown', e => { if (e.target === d) tutup(null); });
+        d.querySelectorAll('[data-p]').forEach(b => b.onclick = () => tutup(b.dataset.p));
+        document.body.appendChild(d);
+      });
+    }
+
     /* ---------- FOTO TIDAK TERPAKAI ---------- */
     async function renderFile(v) {
       if (!S.files) {
@@ -2258,15 +2388,14 @@
         catch (e) { if (s === site() && S.tab === 'file') v.innerHTML = emptyBox(ICON.warn, 'Daftar file tidak bisa dibaca', esc(e.message)); return; }
         if (S.tab !== 'file') return;
       }
-      const dipakai = semuaSrc(S.html);
-      const unused = S.files.files.filter(f => !f.kunci && !dipakai.has(f.rel) && !S.html.includes(f.rel));
+      const unused = daftarTakTerpakai();
       const bisa = f => S.sesi.utama || f.rel.startsWith('foto/');
       const total = unused.reduce((a, f) => a + f.size, 0);
       [...S.selFile].forEach(p => { if (!unused.some(f => f.rel === p && bisa(f))) S.selFile.delete(p); });
       const nSel = S.selFile.size;
       v.innerHTML = `
     <div class="panel" style="margin-bottom:16px"><h3>Foto yang tidak dipakai di halaman</h3>
-      <p class="d" style="margin:0">Daftar foto di repo yang tidak muncul di halaman website (misalnya foto lama yang sudah diganti). Menghapusnya membuat repo lebih ringan. Logo &amp; ikon tidak pernah ditampilkan di sini.${S.sesi.utama ? '' : ' Akun Anda hanya bisa menghapus foto yang diunggah lewat dashboard (folder <code class="i">foto/</code>).'}</p></div>
+      <p class="d" style="margin:0">Daftar foto di repo yang tidak muncul di halaman website, termasuk foto yang Anda <b>kosongkan</b> dari posisinya. Foto di sini bisa dipasang lagi lewat tombol <b>Pakai foto dari repo</b> saat mengubah posisi, atau dihapus agar repo lebih ringan. Logo &amp; ikon tidak pernah ditampilkan di sini.${S.sesi.utama ? '' : ' Akun Anda hanya bisa menghapus foto yang diunggah lewat dashboard (folder <code class="i">foto/</code>).'}</p></div>
     ${unused.length ? `
     <div class="bar"><b>${unused.length} foto · ${fmtKB(total)}</b><div class="grow"></div>
       ${nSel ? `<button class="btn sm" id="fNone">Batal pilih</button><button class="btn sm danger" id="fDel">${ICON.trash}Hapus ${nSel} foto</button>` : `<button class="btn sm" id="fAll">Pilih semua</button>`}
