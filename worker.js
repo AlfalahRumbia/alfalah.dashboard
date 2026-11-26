@@ -52,13 +52,13 @@ const SLOT_ID = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const DILINDUNGI = /(logo|favicon|icon|apple-touch|og-image)/i;
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) {
       return env.ASSETS ? env.ASSETS.fetch(req) : new Response('Not found', { status: 404 });
     }
     try {
-      return await route(req, env, url);
+      return await route(req, env, url, ctx);
     } catch (e) {
       return json({ error: e.message || 'Terjadi kesalahan di server.' }, e.status || 500);
     }
@@ -66,12 +66,15 @@ export default {
 };
 
 /* ---------------- router ---------------- */
-async function route(req, env, url) {
+async function route(req, env, url, ctx) {
   const p = url.pathname, m = req.method;
-  if (p === '/api/login' && m === 'POST') return login(req, env);
+  const log = data => catat(env, ctx, req, data);
+  if (p === '/api/login' && m === 'POST') return login(req, env, log);
 
   const sesi = await auth(req, env);
   if (p === '/api/me' && m === 'GET') return json(profil(sesi));
+  if (p === '/api/logout' && m === 'POST') { const b = await req.json().catch(() => ({})); log({ u: sesi.u, a: b.otomatis ? 'keluar-otomatis' : 'keluar' }); return json({ ok: true }); }
+  if (p === '/api/riwayat' && m === 'GET') return getRiwayat(env, sesi, url);
 
   const id = url.searchParams.get('site') || '';
   const site = SITES[id];
@@ -81,8 +84,8 @@ async function route(req, env, url) {
   if (p === '/api/page' && m === 'GET') return getPage(env, site);
   if (p === '/api/files' && m === 'GET') return getFiles(env, site);
   if (p === '/api/blob' && m === 'POST') return putBlob(req, env, site);
-  if (p === '/api/simpan' && m === 'POST') return simpan(req, env, site, sesi);
-  if (p === '/api/hapus' && m === 'POST') return hapusFile(req, env, site, sesi);
+  if (p === '/api/simpan' && m === 'POST') return catatHasil(await simpan(req, env, site, sesi), log, sesi, id, 'terbit');
+  if (p === '/api/hapus' && m === 'POST') return catatHasil(await hapusFile(req, env, site, sesi), log, sesi, id, 'hapus');
   throw err(404, 'Alamat API tidak ditemukan.');
 }
 
@@ -101,20 +104,22 @@ function secret(env) {
   if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 16) throw err(500, 'Secret SESSION_SECRET belum diisi (minimal 16 karakter).');
   return env.SESSION_SECRET;
 }
-async function login(req, env) {
+async function login(req, env, log) {
   const body = await req.json().catch(() => ({}));
   const user = String(body.user || '').trim().toLowerCase();
   const pass = String(body.pass || '');
   const akun = akunList(env).find(a => String(a.user || '').toLowerCase() === user);
   const ok = akun ? await samaRahasia(pass, String(akun.pass || '')) : await samaRahasia(pass, 'x'.repeat(24));
   if (!akun || !ok) {
+    log({ u: user.slice(0, 40) || '(kosong)', a: 'gagal', k: akun ? 'Password salah' : 'Username tidak terdaftar' });
     await new Promise(r => setTimeout(r, 900)); // perlambat tebak-tebakan password
     throw err(401, 'Username atau password salah.');
   }
   const situs = akun.situs === '*' ? '*' : (Array.isArray(akun.situs) ? akun.situs.filter(s => SITES[s]) : []);
   const sesi = { u: akun.user, s: situs, exp: Date.now() + SESSION_JAM * 3600e3 };
   const token = await tandatangan(sesi, secret(env));
-  return json({ token, ...profil(sesi) });
+  log({ u: akun.user, a: 'login' });
+  return json({ token, ...profil(sesi), riwayat: !!env.RIWAYAT });
 }
 function profil(sesi) {
   const sites = Object.entries(SITES)
@@ -297,7 +302,7 @@ async function commitHtml(env, site, pesan, ubah) {
     const c = await gh(env, site, `${R}/git/commits`, { method: 'POST', body: { message: pesan, tree: tree.sha, parents: [ref.object.sha] } });
     try {
       await gh(env, site, `${R}/git/refs/heads/${br}`, { method: 'PATCH', body: { sha: c.sha } });
-      return json({ ok: true, commit: c.html_url || null, html: r.html != null ? r.html : html, terhapus: r.dels });
+      return json({ ok: true, commit: c.html_url || null, html: r.html != null ? r.html : html, terhapus: r.dels, pesan: pesan.replace(/ — oleh .*$/, '').replace(/^Dashboard: /, '') });
     } catch (e) {
       if (e.gh !== 422 || coba) throw e; // ada perubahan lain bersamaan → ulangi sekali
     }
@@ -387,6 +392,46 @@ function amanPath(p) {
   return typeof p === 'string' && p.length > 0 && p.length < 400 && !p.startsWith('/') && !p.split('/').some(s => s === '..' || s === '.' || s === '') && !/[\u0000-\u001f\\]/.test(p);
 }
 function teks(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max); }
+
+/* ---------------- riwayat login & aktivitas (Cloudflare KV) ----------------
+   Binding KV bernama RIWAYAT (lihat wrangler.jsonc). Tanpa binding, fitur
+   riwayat nonaktif dan dashboard tetap berjalan normal.
+   Setiap catatan disimpan di metadata kunci, berlaku 180 hari.                */
+const RIWAYAT_HARI = 180;
+function catat(env, ctx, req, d) {
+  if (!env.RIWAYAT) return;
+  const cf = req.cf || {};
+  const e = {
+    w: Date.now(), u: String(d.u || '').slice(0, 40), a: d.a,
+    s: d.s ? String(d.s).slice(0, 20) : undefined,
+    k: d.k ? String(d.k).slice(0, 160) : undefined,
+    ip: (req.headers.get('CF-Connecting-IP') || '').slice(0, 45),
+    l: [cf.city, cf.region, cf.country].filter(Boolean).join(', ').slice(0, 80),
+    ua: ringkasUA(req.headers.get('User-Agent') || '')
+  };
+  const key = 'log:' + String(9e15 - e.w).padStart(16, '0') + ':' + Math.random().toString(36).slice(2, 8);
+  const tugas = env.RIWAYAT.put(key, '', { metadata: e, expirationTtl: RIWAYAT_HARI * 86400 }).catch(() => { });
+  if (ctx && ctx.waitUntil) ctx.waitUntil(tugas);
+}
+async function catatHasil(res, log, sesi, situs, aksi) {
+  try { const j = await res.clone().json(); if (j && j.ok) log({ u: sesi.u, a: aksi, s: situs, k: j.pesan || '' }); } catch (e) { }
+  return res;
+}
+function ringkasUA(ua) {
+  const b = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet'
+    : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser lain';
+  const o = /Android/.test(ua) ? 'Android' : /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Windows/.test(ua) ? 'Windows'
+    : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /CrOS/.test(ua) ? 'ChromeOS' : /Linux/.test(ua) ? 'Linux' : '';
+  return o ? `${b} · ${o}` : b;
+}
+async function getRiwayat(env, sesi, url) {
+  if (!env.RIWAYAT) return json({ aktif: false, entries: [] });
+  const cursor = url.searchParams.get('cursor') || undefined;
+  const r = await env.RIWAYAT.list({ prefix: 'log:', limit: 500, cursor });
+  let entries = r.keys.map(k => k.metadata).filter(Boolean);
+  if (sesi.s !== '*') entries = entries.filter(e => String(e.u).toLowerCase() === String(sesi.u).toLowerCase()).map(e => ({ ...e, ip: undefined }));
+  return json({ aktif: true, utama: sesi.s === '*', entries, cursor: r.list_complete ? null : r.cursor, hari: RIWAYAT_HARI });
+}
 
 /* ---------------- util ---------------- */
 function err(status, message, ghStatus) { const e = new Error(message); e.status = status; if (ghStatus) e.gh = ghStatus; return e; }

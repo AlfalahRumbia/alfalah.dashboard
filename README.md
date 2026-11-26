@@ -16,7 +16,7 @@ Admin cukup login **username + password**. Token GitHub disimpan rahasia di Clou
 |---|---|
 | `index.html` | Tampilan dashboard |
 | `worker.js` | Server kecil: login, cek hak akses, simpan foto ke GitHub |
-| `wrangler.jsonc` | Pengaturan deploy Cloudflare |
+| `wrangler.jsonc` | Pengaturan deploy Cloudflare (termasuk ID KV riwayat login) |
 | `.assetsignore` | Supaya `worker.js` dkk. tidak ikut tampil sebagai file publik |
 
 ### Cara dashboard mengenali posisi foto
@@ -101,6 +101,15 @@ Selalu `git pull` dulu sebelum mengganti, lalu `git add . && git commit -m "Tand
 Cloudflare → **Workers & Pages → alfalah-website → Settings → Build**. Harus ada **Git repository: AlfalahRumbia/alfalah.website**.
 Jika kosong (dulu deploy manual), klik **Connect** dan pilih repo itu. Tanpa ini, foto baru tidak akan muncul di alfalahrumbia.com.
 
+### 9. Aktifkan Riwayat Login (Cloudflare KV)
+1. Cloudflare → **Storage & Databases → KV → Create** (atau *Create namespace*), beri nama `alfalah-riwayat`, klik **Create**.
+2. Salin **ID** namespace tersebut (deretan huruf-angka panjang).
+3. Buka `wrangler.jsonc` di repo ini, ganti `ISI_ID_KV_DI_SINI` dengan ID tadi, lalu push.
+
+Penting: jangan push `wrangler.jsonc` selama masih berisi `ISI_ID_KV_DI_SINI` — deploy akan gagal (dashboard lama tetap jalan, tapi pembaruan tidak tayang).
+
+Yang dicatat: login berhasil, login gagal (username tidak terdaftar / password salah), keluar, keluar otomatis, menerbitkan perubahan, dan menghapus foto — lengkap dengan waktu, akun, perangkat, lokasi perkiraan, dan IP. Catatan disimpan 180 hari lalu terhapus otomatis. Admin utama melihat semua akun; operator hanya melihat riwayat akunnya sendiri.
+
 ---
 
 ## Perawatan
@@ -111,8 +120,10 @@ Jika kosong (dulu deploy manual), klik **Connect** dan pilih repo itu. Tanpa ini
 - **Website SMP pindah ke Cloudflare / pakai domain sendiri:** tidak perlu mengubah dashboard. Cukup ubah `url` SMP di bagian atas `worker.js` agar tombol "Lihat situs" benar.
 - **Repo atau nama akun berubah:** ubah daftar `SITES` di bagian atas `worker.js`, lalu push.
 
-## Batas paket gratis Cloudflare Workers
-100.000 permintaan per hari — jauh di atas kebutuhan dashboard ini.
+## Batas paket gratis Cloudflare
+- Workers: 100.000 permintaan per hari.
+- KV (riwayat login): 1.000 catatan baru dan 1.000 kali buka riwayat per hari.
+Keduanya jauh di atas kebutuhan dashboard ini.
 
 ## Catatan untuk repo website pesantren
 Saat merapikan repo `alfalah.website`, **jangan hapus**:

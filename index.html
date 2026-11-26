@@ -1327,6 +1327,70 @@
       display: block
     }
 
+    /* ===== riwayat ===== */
+    .rw-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px
+    }
+
+    .rw-stat {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 14px 16px
+    }
+
+    .rw-stat small {
+      display: block;
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .rw-stat b {
+      display: block;
+      font-size: 26px;
+      line-height: 1.2;
+      margin-top: 2px
+    }
+
+    .rw-stat span {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap
+    }
+
+    .rw-stat.bad b {
+      color: var(--danger)
+    }
+
+    .files.rw td {
+      vertical-align: top
+    }
+
+    .rw .rw-t {
+      display: block;
+      font-size: 14px
+    }
+
+    .rw small {
+      display: block;
+      font-size: 12px
+    }
+
+    .rw small.rw-k {
+      margin-top: 2px
+    }
+
+    .badge.info {
+      background: #E6EEF9;
+      color: #1F4E9A
+    }
+
     /* ===== peta halaman ===== */
     .pm {
       display: flex;
@@ -1829,8 +1893,7 @@
     <header class="top">
       <div class="top-in">
         <div class="brand">
-          <div class="brand-mark">AF</div>
-          <div><b>Dashboard Foto</b><span id="whoami">Admin</span></div>
+          <div><b>Dashboard Admin Website alfalahrumbia.com</b><span id="whoami">Admin</span></div>
         </div>
         <nav id="siteNav" class="sites" aria-label="Pilih website"></nav>
         <div class="top-actions">
@@ -1860,6 +1923,7 @@
       <nav class="tabs" id="tabs">
         <button class="tab" data-tab="peta">Peta Halaman <span class="n" id="nPos">0</span></button>
         <button class="tab" data-tab="file">Foto Tidak Terpakai</button>
+        <button class="tab" data-tab="riwayat">Riwayat Login</button>
         <button class="tab" data-tab="atur">Pengaturan</button>
       </nav>
       <section id="view"></section>
@@ -2053,8 +2117,9 @@
       S.lastAct = Date.now();
       renderNav(); loadSite();
     }
-    function keluar(msg) {
-      S.sesi = null; S.html = null; S.peta = null; S.files = null; S.pending.clear();
+    function keluar(msg, catat) {
+      if (catat && S.sesi) { try { fetch('/api/logout', { method: 'POST', keepalive: true, headers: { 'Authorization': 'Bearer ' + S.sesi.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ otomatis: catat === 'otomatis' }) }); } catch (e) { } }
+      S.sesi = null; S.riwayat = null; S.html = null; S.peta = null; S.files = null; S.pending.clear();
       localStorage.removeItem(KEY_SESI);
       $('#modalRoot').innerHTML = ''; busy(false); renderPending(); show('scrLogin');
       $('#lgErr').textContent = msg || '';
@@ -2062,11 +2127,11 @@
     }
     const adaPending = () => S.pending.size > 0;
     const konfirmasiBuang = aksi => !adaPending() || confirm(`Ada ${S.pending.size} perubahan yang belum diterbitkan. ${aksi} akan membuangnya. Lanjutkan?`);
-    $('#btnLogout').onclick = () => { if (konfirmasiBuang('Keluar')) keluar(); };
+    $('#btnLogout').onclick = () => { if (konfirmasiBuang('Keluar')) keluar('', 'manual'); };
     ['click', 'keydown', 'pointermove', 'touchstart'].forEach(ev => addEventListener(ev, () => S.lastAct = Date.now(), { passive: true }));
     setInterval(() => {
       if (!S.sesi) return;
-      if (Date.now() - S.lastAct > IDLE_MIN * 60000) keluar('Anda keluar otomatis karena tidak aktif ' + IDLE_MIN + ' menit.');
+      if (Date.now() - S.lastAct > IDLE_MIN * 60000) keluar('Anda keluar otomatis karena tidak aktif ' + IDLE_MIN + ' menit.', 'otomatis');
       else if (S.sesi.exp < Date.now()) keluar('Sesi berakhir. Silakan masuk lagi.');
     }, 30000);
 
@@ -2086,7 +2151,7 @@
 
     async function loadSite() {
       const s = site();
-      S.html = null; S.peta = null; S.files = null; S.repo = null; S.loadErr = null; S.pending.clear(); S.selFile.clear(); renderPending();
+      S.html = null; S.peta = null; S.files = null; S.repo = null; S.loadErr = null; if (S.riwayat) S.riwayat = null; S.pending.clear(); S.selFile.clear(); renderPending();
       $('#siteTitle').textContent = s.nama;
       const os = $('#openSite'); if (s.url) { os.href = s.url; os.classList.remove('hidden'); } else os.classList.add('hidden');
       renderMeta(); $('#view').innerHTML = '<div class="loading"><div class="spin"></div>Membaca halaman website…</div>';
@@ -2110,6 +2175,7 @@
       renderMeta();
       const v = $('#view');
       if (S.tab === 'atur') return renderAtur(v);
+      if (S.tab === 'riwayat') return renderRiwayat(v);
       if (S.loadErr) { v.innerHTML = emptyBox(ICON.warn, 'Website tidak bisa dibaca', esc(S.loadErr), '<button class="btn" id="goRetry">Coba lagi</button>'); $('#goRetry').onclick = loadSite; return; }
       if (!S.peta) return;
       if (S.tab === 'file') return renderFile(v);
@@ -2341,7 +2407,7 @@
         step('Menyimpan ke website…');
         const r = await api('simpan?' + qs(), { body: { message, edits, files } });
         uploads.forEach(u => S.localPrev.set(s.id + '|' + u.path, u.foto.url));
-        setHtml(r.html); S.pending.clear(); S.files = null;
+        setHtml(r.html); S.pending.clear(); S.files = null; S.riwayat = null;
         busy(false); render(); renderPending();
         const link = r.commit ? ` <a href="${esc(r.commit)}" target="_blank" rel="noopener">Lihat perubahan</a>` : '';
         const hapus = r.terhapus && r.terhapus.length ? ` ${r.terhapus.length} foto lama dihapus.` : '';
@@ -2419,11 +2485,82 @@
           body: `<div class="confirm-thumbs">${paths.slice(0, 12).map(p => `<img src="${esc(imgUrl(p))}" alt="">`).join('')}${paths.length > 12 ? `<span class="muted">+${paths.length - 12} lagi</span>` : ''}</div><p style="margin:0">Foto-foto ini tidak dipakai di halaman. Setelah dihapus masih bisa dikembalikan dari riwayat GitHub bila perlu.</p>`,
           onOk: async () => {
             busy(true, 'Menghapus foto…');
-            try { const r = await api('hapus?' + qs(), { body: { paths } }); setHtml(r.html); S.files = null; S.selFile.clear(); busy(false); render(); toast(`<b>${paths.length} foto dihapus.</b>`, 'ok'); }
+            try { const r = await api('hapus?' + qs(), { body: { paths } }); setHtml(r.html); S.files = null; S.riwayat = null; S.selFile.clear(); busy(false); render(); toast(`<b>${paths.length} foto dihapus.</b>`, 'ok'); }
             catch (e) { busy(false); if (e.status !== 401) toast('<b>Gagal menghapus.</b> ' + esc(e.message), 'bad', 8000); }
           }
         });
       };
+    }
+
+    /* ---------- RIWAYAT LOGIN ---------- */
+    const AKSI = {
+      'login': ['Login berhasil', 'ok'], 'gagal': ['Login gagal', 'bad'], 'keluar': ['Keluar', ''],
+      'keluar-otomatis': ['Keluar otomatis', ''], 'terbit': ['Menerbitkan perubahan', 'info'], 'hapus': ['Menghapus foto', 'warn']
+    };
+    const KELOMPOK = { semua: () => true, login: a => a === 'login' || a.startsWith('keluar'), gagal: a => a === 'gagal', ubah: a => a === 'terbit' || a === 'hapus' };
+    function waktuRelatif(t) {
+      const d = (Date.now() - t) / 1000;
+      if (d < 60) return 'baru saja';
+      if (d < 3600) return Math.floor(d / 60) + ' menit lalu';
+      if (d < 86400) return Math.floor(d / 3600) + ' jam lalu';
+      if (d < 7 * 86400) return Math.floor(d / 86400) + ' hari lalu';
+      return new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+    async function muatRiwayat(lanjut) {
+      const q = lanjut && S.riwayat && S.riwayat.cursor ? '?cursor=' + encodeURIComponent(S.riwayat.cursor) : '';
+      const r = await api('riwayat' + q);
+      if (lanjut && S.riwayat) { S.riwayat.entries = S.riwayat.entries.concat(r.entries); S.riwayat.cursor = r.cursor; }
+      else { const pr = S.rwPref || {}; S.riwayat = { ...r, filter: pr.filter || 'semua', akun: pr.akun || '' }; }
+    }
+    async function renderRiwayat(v) {
+      if (!S.riwayat) {
+        v.innerHTML = '<div class="loading"><div class="spin"></div>Membaca riwayat…</div>';
+        try { await muatRiwayat(false); } catch (e) { if (S.tab === 'riwayat' && e.status !== 401) v.innerHTML = emptyBox(ICON.warn, 'Riwayat tidak bisa dibaca', esc(e.message)); return; }
+        if (S.tab !== 'riwayat') return;
+      }
+      const R = S.riwayat;
+      if (!R.aktif) {
+        v.innerHTML = emptyBox(ICON.warn, 'Riwayat login belum diaktifkan',
+          S.sesi.utama ? 'Buat penyimpanan KV bernama <b>alfalah-riwayat</b> di Cloudflare (Storage &amp; Databases → KV), lalu isi ID-nya di <code class="i">wrangler.jsonc</code> repo dashboard dan push. Langkah lengkap ada di README.' : 'Hubungi admin utama untuk mengaktifkan fitur ini.');
+        return;
+      }
+      const minggu = Date.now() - 7 * 86400e3;
+      const e7 = R.entries.filter(e => e.w >= minggu);
+      const nLogin = e7.filter(e => e.a === 'login').length, nGagal = e7.filter(e => e.a === 'gagal').length;
+      const akunAktif = [...new Set(e7.filter(e => e.a === 'login').map(e => e.u))];
+      const semuaAkun = [...new Set(R.entries.map(e => e.u))].sort();
+      const list = R.entries.filter(e => KELOMPOK[R.filter](e.a) && (!R.akun || e.u === R.akun));
+      v.innerHTML = `
+    <div class="rw-stats">
+      <div class="rw-stat"><small>Login berhasil · 7 hari</small><b>${nLogin}</b></div>
+      <div class="rw-stat ${nGagal ? 'bad' : ''}"><small>Login gagal · 7 hari</small><b>${nGagal}</b></div>
+      <div class="rw-stat"><small>Akun aktif · 7 hari</small><b>${akunAktif.length}</b><span>${esc(akunAktif.slice(0, 4).join(', '))}${akunAktif.length > 4 ? '…' : ''}</span></div>
+    </div>
+    ${nGagal >= 5 ? `<p class="pm-note" style="margin:0 0 14px">Ada ${nGagal} percobaan login gagal dalam 7 hari terakhir. Jika bukan dari admin Anda, ganti password akun yang dicoba dan pertimbangkan username yang tidak mudah ditebak.</p>` : ''}
+    <div class="bar">
+      <div class="chips">${[['semua', 'Semua'], ['login', 'Login & keluar'], ['gagal', 'Login gagal'], ['ubah', 'Perubahan foto']].map(([k, t]) => `<button class="chip ${R.filter === k ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
+      <div class="grow"></div>
+      ${R.utama && semuaAkun.length > 1 ? `<select class="in" id="rwAkun" style="width:auto;padding:7px 10px"><option value="">Semua akun</option>${semuaAkun.map(u => `<option ${R.akun === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>` : ''}
+      <button class="btn sm" id="rwRe">Muat ulang</button>
+    </div>
+    ${list.length ? `<div class="tbl-wrap"><table class="files rw"><thead><tr><th>Waktu</th><th>Akun</th><th>Aktivitas</th><th class="hide-m">Perangkat</th><th class="hide-m">Lokasi${R.utama ? ' / IP' : ''}</th></tr></thead><tbody>
+      ${list.map(e => {
+        const [nm, cls] = AKSI[e.a] || [e.a, '']; const site = e.s && S.sites.find(x => x.id === e.s);
+        return `<tr>
+        <td title="${esc(new Date(e.w).toLocaleString('id-ID'))}"><b class="rw-t">${esc(waktuRelatif(e.w))}</b><small class="muted">${esc(new Date(e.w).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</small></td>
+        <td><b>${esc(e.u)}</b></td>
+        <td><span class="badge ${cls}">${esc(nm)}</span>${site ? ` <small class="muted">${esc(site.singkat)}</small>` : ''}${e.k ? `<small class="muted rw-k">${esc(e.k)}</small>` : ''}</td>
+        <td class="hide-m">${esc(e.ua || '—')}</td>
+        <td class="hide-m">${esc(e.l || '—')}${R.utama && e.ip ? `<small class="muted rw-k">${esc(e.ip)}</small>` : ''}</td>
+      </tr>`;
+      }).join('')}
+    </tbody></table></div>` : emptyBox(ICON.check, 'Belum ada catatan', 'Belum ada aktivitas yang cocok dengan filter ini.')}
+    ${R.cursor ? '<div style="text-align:center;margin-top:16px"><button class="btn" id="rwMore">Muat lebih banyak</button></div>' : ''}
+    <p class="muted" style="font-size:12px;margin:14px 0 0">${R.utama ? 'Admin utama melihat aktivitas semua akun.' : 'Anda hanya melihat aktivitas akun Anda sendiri.'} Catatan disimpan ${R.hari || 180} hari, lalu terhapus otomatis.</p>`;
+      $$('[data-f]', v).forEach(c => c.onclick = () => { R.filter = c.dataset.f; S.rwPref = { filter: R.filter, akun: R.akun }; render(); });
+      if ($('#rwAkun')) $('#rwAkun').onchange = e => { R.akun = e.target.value; S.rwPref = { filter: R.filter, akun: R.akun }; render(); };
+      $('#rwRe').onclick = () => { S.rwPref = { filter: R.filter, akun: R.akun }; S.riwayat = null; render(); };
+      if ($('#rwMore')) $('#rwMore').onclick = async () => { busy(true, 'Memuat…'); try { await muatRiwayat(true); } catch (e) { toast(esc(e.message), 'bad'); } busy(false); render(); };
     }
 
     /* ---------- PENGATURAN ---------- */

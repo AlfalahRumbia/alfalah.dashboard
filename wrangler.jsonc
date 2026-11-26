@@ -6,5 +6,14 @@
   "assets": {
     "directory": "./",
     "binding": "ASSETS"
-  }
+  },
+  // Penyimpanan RIWAYAT LOGIN (Cloudflare KV).
+  // Ganti ISI_ID_KV_DI_SINI dengan ID namespace KV "alfalah-riwayat"
+  // (Cloudflare → Storage & Databases → KV → salin "ID").
+  "kv_namespaces": [
+    {
+      "binding": "RIWAYAT",
+      "id": "37a8213d6c7d4c1c84e7763a9ae64f00"
+    }
+  ]
 }
