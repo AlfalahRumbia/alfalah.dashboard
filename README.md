@@ -1,6 +1,6 @@
 # Dashboard Foto Al-Falah Rumbia
 
-Dashboard untuk menambah, mengganti, dan menghapus foto banner & galeri kegiatan di 3 website:
+Dashboard untuk mengganti foto & teks di setiap posisi halaman (Peta Halaman) pada 3 website:
 
 | Website | Repo GitHub | Token |
 |---|---|---|
@@ -19,9 +19,22 @@ Admin cukup login **username + password**. Token GitHub disimpan rahasia di Clou
 | `wrangler.jsonc` | Pengaturan deploy Cloudflare |
 | `.assetsignore` | Supaya `worker.js` dkk. tidak ikut tampil sebagai file publik |
 
-Di setiap website, dashboard membuat:
-- `data/galeri.json` — daftar banner & galeri
-- `foto/banner/` dan `foto/galeri/` — file foto (otomatis dikompres ke WebP)
+### Cara dashboard mengenali posisi foto
+Posisi foto ditandai langsung di `index.html` tiap website (tidak mengubah tampilan):
+
+| Tanda | Arti |
+|---|---|
+| `<section data-af-bagian="Fasilitas">` | Satu bagian di **Peta Halaman** |
+| `<img data-af="fasilitas-1">` atau `<div class="photo" data-af="galeri-1">` | Foto yang bisa diganti |
+| `data-af-t="fasilitas-1"` | Teks judul yang bisa diubah |
+| `data-af-k` / `data-af-k2` | Teks tambahan (mis. jam mulai / selesai) |
+| `data-af-label-t`, `data-af-label-k`, `data-af-label-k2` (di section) | Nama kolom isian di dashboard |
+| `data-af-kunci="Logo header"` | **Dikunci** — tampil di peta, tidak bisa diubah/dihapus |
+
+Foto baru disimpan di folder `foto/<nama-bagian>/` (format WebP). Foto lama yang diganti otomatis dihapus bila tidak dipakai lagi.
+File yang namanya mengandung `logo`, `favicon`, atau `icon` **tidak pernah** bisa dihapus lewat dashboard.
+
+Untuk menambah posisi baru: beri tanda `data-af="nama-unik"` pada `<img>` (dan `data-af-t` pada judulnya) di dalam section yang punya `data-af-bagian`, lalu push.
 
 ---
 
@@ -79,11 +92,9 @@ Setelah disimpan, Cloudflare otomatis memakai rahasia baru (tidak perlu deploy u
 Worker `alfalah-dashboard` → **Settings → Domains & Routes → Add → Custom domain** → isi `admin.alfalahrumbia.com`.
 Sebelum ini selesai, dashboard tetap bisa dibuka di alamat `https://alfalah-dashboard.<akun>.workers.dev`.
 
-### 7. Pasang kode di tiap website
-Login ke dashboard → pilih website → tab **Kode untuk Website** → salin kode → tempel di `index.html` website tersebut:
-- `<div id="af-banner"></div>` di tempat slider/hero,
-- `<div id="af-galeri"></div>` di tempat galeri,
-- blok `<style>` + `<script>` sebelum `</body>`.
+### 7. Pasang index.html bertanda di tiap website
+Ganti `index.html` di repo pesantren, SMP, dan SMK dengan versi yang sudah diberi tanda posisi foto (`data-af…`).
+Selalu `git pull` dulu sebelum mengganti, lalu `git add . && git commit -m "Tandai posisi foto" && git push`.
 
 ### 8. Pastikan website pesantren ikut ter-deploy otomatis
 Cloudflare → **Workers & Pages → alfalah-website → Settings → Build**. Harus ada **Git repository: AlfalahRumbia/alfalah.website**.
@@ -106,7 +117,7 @@ Jika kosong (dulu deploy manual), klik **Connect** dan pilih repo itu. Tanpa ini
 Saat merapikan repo `alfalah.website`, **jangan hapus**:
 - `wrangler.jsonc` dan `.assetsignore` (pengaturan deploy Cloudflare),
 - `robots.txt`, `sitemap.xml`, `manifest.json` (SEO & Google Search Console),
-- folder `data/` dan `foto/` (dibuat oleh dashboard),
+- folder `foto/` (dibuat oleh dashboard),
 - gambar yang masih dipakai `index.html` (logo, favicon, dll.).
 
 `.assetsignore` pesantren mengecualikan folder `img/` dari deploy, karena itu dashboard memakai folder `foto/`.
