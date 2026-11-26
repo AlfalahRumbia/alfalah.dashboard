@@ -1258,6 +1258,464 @@
       }
     }
 
+
+    /* ===== navigasi utama ===== */
+    .top-in {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 10px 16px
+    }
+
+    .top .brand b {
+      font-size: 16px
+    }
+
+    .top .brand span {
+      font-size: 12px
+    }
+
+    .user-box {
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #28443F;
+      color: #fff;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      flex: none
+    }
+
+    .u-txt b {
+      display: block;
+      font-size: 14px;
+      line-height: 1.2
+    }
+
+    .u-txt small {
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .mainnav {
+      grid-column: 1/-1;
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      overflow-x: auto;
+      padding-bottom: 2px
+    }
+
+    .nav-it {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 9px 16px 9px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 14px;
+      color: var(--ink);
+      white-space: nowrap;
+      transition: background .15s, border-color .15s, color .15s
+    }
+
+    .nav-it:hover {
+      border-color: #cfcabb;
+      background: #FBFAF6
+    }
+
+    .nav-ic {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: color-mix(in srgb, var(--c, #28443F) 12%, #fff);
+      color: var(--c, #28443F);
+      flex: none
+    }
+
+    .nav-ic svg {
+      width: 19px;
+      height: 19px
+    }
+
+    .nav-it.on {
+      background: var(--c, #28443F);
+      border-color: var(--c, #28443F);
+      color: #fff
+    }
+
+    .nav-it.on .nav-ic {
+      background: rgba(255, 255, 255, .18);
+      color: #fff
+    }
+
+    .nav-sep {
+      width: 1px;
+      background: var(--line);
+      margin: 4px 4px;
+      flex: none
+    }
+
+    .nav-ic {
+      position: relative
+    }
+
+    .nav-dot {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #F5B50A;
+      border: 2px solid #fff
+    }
+
+    .head {
+      align-items: center
+    }
+
+    .head-txt {
+      min-width: 0
+    }
+
+    .head-act {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    .subtabs {
+      display: flex;
+      gap: 6px;
+      background: #EDEAE0;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      width: max-content;
+      max-width: 100%
+    }
+
+    .subtabs button {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 0;
+      background: none;
+      padding: 9px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--muted);
+      white-space: nowrap
+    }
+
+    .subtabs button.on {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .08)
+    }
+
+    .subtabs .n {
+      font-style: normal;
+      font-size: 11px;
+      background: #E1DDD0;
+      color: var(--muted);
+      padding: 1px 7px;
+      border-radius: 99px
+    }
+
+    .subtabs button.on .n {
+      background: var(--site);
+      color: #fff
+    }
+
+    .subtabs .lb-s {
+      display: none
+    }
+
+    @media (max-width:820px) {
+      .top {
+        position: static;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: var(--bg)
+      }
+
+      .top-in {
+        grid-template-columns: 1fr auto;
+        padding: 10px 14px
+      }
+
+      .subtabs .lb-l {
+        display: none
+      }
+
+      .subtabs .lb-s {
+        display: inline
+      }
+
+      .ba {
+        grid-template-columns: 1fr auto 1fr !important;
+        gap: 8px
+      }
+
+      .ba-arrow {
+        transform: none !important
+      }
+
+      .ba-th {
+        max-height: 150px
+      }
+
+      .ba figcaption {
+        font-size: 11px
+      }
+
+      .top .brand b {
+        font-size: 14px
+      }
+
+      .u-txt {
+        display: none
+      }
+
+      .avatar {
+        width: 32px;
+        height: 32px;
+        font-size: 14px
+      }
+
+      #btnLogout span {
+        display: none
+      }
+
+      #btnLogout {
+        padding: 8px
+      }
+
+      .mainnav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 45;
+        background: #fff;
+        border-top: 1px solid var(--line);
+        box-shadow: 0 -4px 20px rgba(0, 0, 0, .06);
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+        gap: 2px;
+        overflow: visible
+      }
+
+      .nav-it {
+        flex: 1 1 0;
+        min-width: 0;
+        flex-direction: column;
+        gap: 3px;
+        padding: 6px 2px;
+        border: 0;
+        border-radius: 10px;
+        font-size: 11px;
+        background: none
+      }
+
+      .nav-it:hover {
+        background: none
+      }
+
+      .nav-ic {
+        width: 40px;
+        height: 30px;
+        border-radius: 99px;
+        background: none
+      }
+
+      .nav-it.on {
+        background: none;
+        color: var(--c, #28443F)
+      }
+
+      .nav-it.on .nav-ic {
+        background: color-mix(in srgb, var(--c, #28443F) 14%, #fff);
+        color: var(--c, #28443F)
+      }
+
+      .nav-lb {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-weight: 600
+      }
+
+      .nav-sep {
+        display: none
+      }
+
+      body {
+        padding-bottom: 76px
+      }
+
+      body .pending-bar {
+        bottom: calc(66px + env(safe-area-inset-bottom));
+        padding: 8px 10px
+      }
+
+      body.has-pending .wrap {
+        padding-bottom: 170px
+      }
+
+      body .rw-stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px
+      }
+
+      body .rw-stat {
+        padding: 10px 12px
+      }
+
+      body .rw-stat small {
+        font-size: 11px;
+        line-height: 1.3
+      }
+
+      body .rw-stat b {
+        font-size: 22px
+      }
+
+      body .rw-stat span {
+        display: none
+      }
+
+      .files.rw thead {
+        display: none
+      }
+
+      .files.rw,
+      .files.rw tbody {
+        display: block
+      }
+
+      .files.rw tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 4px 12px;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line)
+      }
+
+      .files.rw tr:last-child {
+        border-bottom: 0
+      }
+
+      .files.rw td {
+        display: block;
+        border: 0;
+        padding: 0
+      }
+
+      .files.rw td:nth-child(1) {
+        grid-column: 2;
+        grid-row: 1/3;
+        text-align: right
+      }
+
+      .files.rw td:nth-child(2) {
+        grid-column: 1;
+        grid-row: 1
+      }
+
+      .files.rw td:nth-child(3) {
+        grid-column: 1;
+        grid-row: 2
+      }
+
+      .files.rw td.hide-m {
+        display: block;
+        grid-column: 1/-1;
+        font-size: 12px;
+        color: var(--muted)
+      }
+
+      .files.rw td.hide-m small {
+        display: inline;
+        margin-left: 6px
+      }
+
+      body.has-pending .toasts {
+        bottom: 150px
+      }
+
+      .toasts {
+        bottom: 84px
+      }
+
+      .head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px
+      }
+
+      .head h1 {
+        font-size: 21px
+      }
+
+      .head-act .btn {
+        padding: 8px 12px
+      }
+
+      .subtabs {
+        width: 100%
+      }
+
+      .subtabs button {
+        flex: 1;
+        justify-content: center;
+        padding: 9px 6px;
+        font-size: 13px
+      }
+
+      .pending-in {
+        padding: 10px 12px
+      }
+
+      .pending-in .btn {
+        flex: 1;
+        justify-content: center
+      }
+
+      .modal {
+        padding: 0;
+        align-items: flex-end
+      }
+
+      .modal-box {
+        border-radius: 18px 18px 0 0;
+        max-height: 94vh
+      }
+
+      .modal-box.full {
+        height: 94vh
+      }
+
+      .modal-f .btn {
+        flex: 1;
+        justify-content: center
+      }
+    }
+
     /* ===== login ===== */
     .login-brand {
       margin: 0 0 22px;
@@ -1893,38 +2351,39 @@
     <header class="top">
       <div class="top-in">
         <div class="brand">
-          <div><b>Dashboard Admin Website alfalahrumbia.com</b><span id="whoami">Admin</span></div>
+          <div><b>Dashboard Admin Website</b><span>alfalahrumbia.com</span></div>
         </div>
-        <nav id="siteNav" class="sites" aria-label="Pilih website"></nav>
-        <div class="top-actions">
-          <a id="openSite" class="btn sm" target="_blank" rel="noopener" title="Buka website"><svg class="icon"
-              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
-            </svg>Lihat situs</a>
+        <div class="user-box">
+          <span class="avatar" id="whoAva">A</span>
+          <div class="u-txt"><b id="whoName">Admin</b><small id="whoRole"></small></div>
           <button id="btnLogout" class="btn sm" title="Keluar"><svg class="icon" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" stroke-width="2">
               <path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3" />
-            </svg>Keluar</button>
+            </svg><span>Keluar</span></button>
         </div>
+        <nav id="mainNav" class="mainnav" aria-label="Menu utama"></nav>
       </div>
     </header>
 
     <main class="wrap">
       <div class="head">
-        <div>
-          <h1 id="siteTitle">—</h1>
+        <div class="head-txt">
+          <h1 id="pageTitle">—</h1>
           <div class="meta" id="siteMeta"></div>
         </div>
-        <button id="btnReload" class="btn sm"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2">
-            <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />
-          </svg>Muat ulang</button>
+        <div class="head-act" id="headAct"></div>
       </div>
-      <nav class="tabs" id="tabs">
-        <button class="tab" data-tab="peta">Peta Halaman <span class="n" id="nPos">0</span></button>
-        <button class="tab" data-tab="file">Foto Tidak Terpakai</button>
-        <button class="tab" data-tab="riwayat">Riwayat Login</button>
-        <button class="tab" data-tab="atur">Pengaturan</button>
+      <nav class="subtabs" id="subTabs">
+        <button data-tab="peta"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <path d="M3 9h18M9 21V9" />
+          </svg><span class="lb-l">Atur Foto Halaman</span><span class="lb-s">Atur Foto</span><em class="n"
+            id="nPos">0</em></button>
+        <button data-tab="file"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+          </svg><span class="lb-l">Foto Tidak Terpakai</span><span class="lb-s">Tak Terpakai</span></button>
       </nav>
       <section id="view"></section>
     </main>
@@ -2110,10 +2569,12 @@
     function masuk() {
       S.sites = S.sesi.sites || [];
       show('scrApp');
-      $('#whoami').textContent = S.sesi.user + (S.sesi.utama ? ' · admin utama' : '');
-      if (!S.sites.length) { $('#view').innerHTML = emptyBox(ICON.warn, 'Akun ini belum punya akses website', 'Minta admin utama menambahkan website untuk akun Anda.'); return; }
+      $('#whoName').textContent = S.sesi.user; $('#whoRole').textContent = S.sesi.utama ? 'Admin utama' : 'Operator';
+      $('#whoAva').textContent = (S.sesi.user || 'A').trim().charAt(0).toUpperCase();
+      if (!S.sites.length) { S.tab = 'riwayat'; renderNav(); render(); $('#view').innerHTML = emptyBox(ICON.warn, 'Akun ini belum punya akses website', 'Minta admin utama menambahkan website untuk akun Anda.'); return; }
       const last = localStorage.getItem('afdash_site'); const k = S.sites.findIndex(s => s.id === last); S.si = k >= 0 ? k : 0;
       const lt = localStorage.getItem('afdash_tab3'); if (lt) S.tab = lt;
+      if (S.tab === 'file' || S.tab === 'peta') S.subTab = S.tab;
       S.lastAct = Date.now();
       renderNav(); loadSite();
     }
@@ -2136,43 +2597,83 @@
     }, 30000);
 
     /* ---------------- navigasi ---------------- */
-    function applyTheme() { const s = site(); if (!s) return; document.documentElement.style.setProperty('--site', s.w1); document.documentElement.style.setProperty('--site2', s.w2); }
+    const NAV_IKON = {
+      pesantren: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-3 1.8-5 3.9-5 6.5V10h10v-.5C17 6.9 15 4.8 12 3z"/><path d="M12 3V1.5M4 21V12M20 21V12M4 12V9.5M20 12V9.5M2 21h20M7 21v-9h10v9M10 21v-3a2 2 0 0 1 4 0v3"/></svg>',
+      smp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l10-5 10 5-10 5L2 8z"/><path d="M6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M22 8v6"/></svg>',
+      smk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18M12 12v2"/></svg>',
+      web: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>',
+      riwayat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>',
+      atur: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+    };
+    const TEMA_UMUM = ['#28443F', '#D4AF37'];
+    const diSitus = () => S.tab === 'peta' || S.tab === 'file';
+    function applyTheme() {
+      const s = site(), [w1, w2] = diSitus() && s ? [s.w1, s.w2] : TEMA_UMUM;
+      document.documentElement.style.setProperty('--site', w1); document.documentElement.style.setProperty('--site2', w2);
+    }
     function renderNav() {
-      $('#siteNav').innerHTML = S.sites.map((s, i) => `<button class="site-btn ${i === S.si ? 'on' : ''}" data-i="${i}"><span class="dot" style="background:linear-gradient(135deg,${esc(s.w1)} 50%,${esc(s.w2)} 50%)"></span>${esc(s.singkat)}</button>`).join('');
-      $('#siteNav').classList.toggle('hidden', S.sites.length < 2);
-      $$('#siteNav .site-btn').forEach(b => b.onclick = () => {
-        if (+b.dataset.i === S.si || !konfirmasiBuang('Pindah website')) return;
-        S.si = +b.dataset.i; localStorage.setItem('afdash_site', site().id); renderNav(); loadSite();
-      });
+      const item = (key, ikon, label, on, warna) => `<button class="nav-it ${on ? 'on' : ''}" data-nav="${key}" ${warna ? `style="--c:${esc(warna)}"` : ''} aria-current="${on ? 'page' : 'false'}"><span class="nav-ic">${ikon}</span><span class="nav-lb">${esc(label)}</span></button>`;
+      $('#mainNav').innerHTML =
+        S.sites.map((s, i) => item('s' + i, NAV_IKON[s.id] || NAV_IKON.web, s.singkat, diSitus() && i === S.si, s.w1).replace('</span><span class="nav-lb">', i === S.si && S.pending.size ? '<i class="nav-dot"></i></span><span class="nav-lb">' : '</span><span class="nav-lb">')).join('') +
+        '<span class="nav-sep"></span>' +
+        item('riwayat', NAV_IKON.riwayat, 'Riwayat', S.tab === 'riwayat') +
+        item('atur', NAV_IKON.atur, 'Pengaturan', S.tab === 'atur');
+      $$('#mainNav .nav-it').forEach(b => b.onclick = () => buka(b.dataset.nav));
       applyTheme();
     }
-    $$('#tabs .tab').forEach(t => t.onclick = () => { S.tab = t.dataset.tab; localStorage.setItem('afdash_tab3', S.tab); render(); });
-    $('#btnReload').onclick = () => { if (!konfirmasiBuang('Muat ulang')) return; S.ver = Date.now(); loadSite(); };
+    function buka(key) {
+      if (key === 'riwayat' || key === 'atur') { S.tab = key; localStorage.setItem('afdash_tab3', key); renderNav(); render(); scrollTo(0, 0); return; }
+      const i = +key.slice(1);
+      if (i !== S.si) {
+        if (!konfirmasiBuang('Pindah website')) return;
+        S.si = i; localStorage.setItem('afdash_site', site().id);
+        S.tab = S.subTab || 'peta'; localStorage.setItem('afdash_tab3', S.tab);
+        renderNav(); loadSite(); scrollTo(0, 0); return;
+      }
+      S.tab = S.subTab || 'peta'; localStorage.setItem('afdash_tab3', S.tab); renderNav();
+      if (S.html || S.loadErr) render(); else loadSite();
+      scrollTo(0, 0);
+    }
+    $$('#subTabs button').forEach(t => t.onclick = () => { S.tab = S.subTab = t.dataset.tab; localStorage.setItem('afdash_tab3', S.tab); render(); });
 
     async function loadSite() {
       const s = site();
       S.html = null; S.peta = null; S.files = null; S.repo = null; S.loadErr = null; if (S.riwayat) S.riwayat = null; S.pending.clear(); S.selFile.clear(); renderPending();
-      $('#siteTitle').textContent = s.nama;
-      const os = $('#openSite'); if (s.url) { os.href = s.url; os.classList.remove('hidden'); } else os.classList.add('hidden');
-      renderMeta(); $('#view').innerHTML = '<div class="loading"><div class="spin"></div>Membaca halaman website…</div>';
+      renderHead(); if (diSitus()) $('#view').innerHTML = '<div class="loading"><div class="spin"></div>Membaca halaman website…</div>';
       try { const r = await api('page?' + qs()); if (s !== site()) return; setHtml(r.html); S.repo = r.repo; }
       catch (e) { if (s !== site() || e.status === 401) return; S.loadErr = e.message; }
-      render();
+      if (diSitus()) render(); else renderHead();
     }
     function setHtml(html) { S.html = html; S.peta = bacaPeta(html); }
-    function renderMeta() {
-      const s = site(), m = $('#siteMeta'); if (!s) return;
-      let h = `<span>Repo <b>${esc(s.owner)}/${esc(s.repo)}</b></span>`;
-      if (S.repo && !S.repo.push) h += '<span class="badge bad">Token server hanya bisa membaca</span>';
-      else if (S.repo) h += '<span class="badge ok">Terhubung</span>';
-      m.innerHTML = h;
+    const IKON_BUKA = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+    const IKON_ULANG = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>';
+    function renderHead() {
+      const s = site(), m = $('#siteMeta'), act = $('#headAct');
+      $('#subTabs').classList.toggle('hidden', !diSitus());
+      if (diSitus() && s) {
+        $('#pageTitle').textContent = s.nama;
+        let h = '';
+        if (S.repo && !S.repo.push) h += '<span class="badge bad">Token server hanya bisa membaca</span>';
+        else if (S.repo) h += '<span class="badge ok">Terhubung</span>';
+        h += `<span class="hide-m">Repo ${esc(s.owner)}/${esc(s.repo)}</span>`;
+        m.innerHTML = h;
+        act.innerHTML = (s.url ? `<a class="btn sm" href="${esc(s.url)}" target="_blank" rel="noopener">${IKON_BUKA}<span>Lihat website</span></a>` : '') +
+          `<button class="btn sm" id="btnReload">${IKON_ULANG}<span>Muat ulang</span></button>`;
+        $('#btnReload').onclick = () => { if (!konfirmasiBuang('Muat ulang')) return; S.ver = Date.now(); loadSite(); };
+        $$('#subTabs button').forEach(t => t.classList.toggle('on', t.dataset.tab === S.tab));
+        $('#nPos').textContent = S.peta ? S.peta.slots.size : '–';
+      } else if (S.tab === 'riwayat') {
+        $('#pageTitle').textContent = 'Riwayat Login';
+        m.innerHTML = '<span>Siapa yang masuk, kapan, dari perangkat apa — untuk semua website</span>'; act.innerHTML = '';
+      } else {
+        $('#pageTitle').textContent = 'Pengaturan';
+        m.innerHTML = '<span>Akun Anda, ukuran foto, dan daftar website</span>'; act.innerHTML = '';
+      }
     }
 
     /* ---------------- render ---------------- */
     function render() {
-      $$('#tabs .tab').forEach(t => t.classList.toggle('on', t.dataset.tab === S.tab));
-      $('#nPos').textContent = S.peta ? S.peta.slots.size : '–';
-      renderMeta();
+      renderHead(); applyTheme(); renderPending();
       const v = $('#view');
       if (S.tab === 'atur') return renderAtur(v);
       if (S.tab === 'riwayat') return renderRiwayat(v);
@@ -2308,24 +2809,24 @@
         if (k2 && k2.value.trim() !== (slot.k2 || '')) ch.k2 = k2.value.trim();
         if (t && !t.value.trim() && !confirm(sec.label.t + ' dikosongkan. Lanjutkan?')) return;
         if (Object.keys(ch).length) S.pending.set(slot.id, ch); else S.pending.delete(slot.id);
-        closeModal(); render(); renderPending();
+        closeModal(); renderNav(); render();
         if (Object.keys(ch).length) toast('Masuk daftar perubahan. Klik <b>Terbitkan</b> agar tampil di website.', '', 2500);
       };
     }
 
     /* ---------- BILAH PERUBAHAN ---------- */
     function renderPending() {
-      const bar = $('#pendingBar'), n = S.pending.size;
-      bar.classList.toggle('hidden', !n);
-      document.body.classList.toggle('has-pending', !!n);
-      if (!n) return;
+      const bar = $('#pendingBar'), n = S.pending.size, tampil = !!n && diSitus();
+      bar.classList.toggle('hidden', !tampil);
+      document.body.classList.toggle('has-pending', tampil);
+      if (!tampil) return;
       const bagian = [...new Set([...S.pending.keys()].map(id => S.peta && S.peta.slots.get(id)?.sec.nama).filter(Boolean))];
       bar.innerHTML = `<div class="pending-in">
     <div class="grow"><b>${n} perubahan belum diterbitkan</b><small>${esc(bagian.join(' · '))}</small></div>
     <button class="btn sm ghost-light" id="pbCancel">Batalkan semua</button>
     <button class="btn sm light" id="pbPrev">${ICON.eye}Pratinjau</button>
     <button class="btn sm gold" id="pbPub">Terbitkan</button></div>`;
-      $('#pbCancel').onclick = () => { if (confirm('Batalkan semua perubahan yang belum diterbitkan?')) { S.pending.clear(); render(); renderPending(); } };
+      $('#pbCancel').onclick = () => { if (confirm('Batalkan semua perubahan yang belum diterbitkan?')) { S.pending.clear(); renderNav(); render(); } };
       $('#pbPrev').onclick = () => pratinjau(null, true);
       $('#pbPub').onclick = terbitkan;
     }
@@ -2408,7 +2909,7 @@
         const r = await api('simpan?' + qs(), { body: { message, edits, files } });
         uploads.forEach(u => S.localPrev.set(s.id + '|' + u.path, u.foto.url));
         setHtml(r.html); S.pending.clear(); S.files = null; S.riwayat = null;
-        busy(false); render(); renderPending();
+        busy(false); renderNav(); render();
         const link = r.commit ? ` <a href="${esc(r.commit)}" target="_blank" rel="noopener">Lihat perubahan</a>` : '';
         const hapus = r.terhapus && r.terhapus.length ? ` ${r.terhapus.length} foto lama dihapus.` : '';
         toast(`<b>Terbit.</b> Website diperbarui dalam ±1–2 menit.${hapus}${link}`, 'ok', 7000);
