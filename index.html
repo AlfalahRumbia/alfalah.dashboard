@@ -1259,34 +1259,63 @@
     }
 
 
-    /* ===== navigasi utama ===== */
+    /* ===== header & navigasi (minimalis) ===== */
+    .top {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(245, 243, 236, .94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line)
+    }
+
     .top-in {
-      display: grid;
-      grid-template-columns: 1fr auto;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 12px 20px 0;
+      display: flex;
       align-items: center;
-      gap: 10px 16px
+      gap: 12px;
+      flex-wrap: wrap
+    }
+
+    .top .brand {
+      margin: 0;
+      flex: 1;
+      min-width: 0;
+      display: block
     }
 
     .top .brand b {
-      font-size: 16px
+      display: block;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis
     }
 
     .top .brand span {
-      font-size: 12px
+      display: block;
+      font-size: 12px;
+      color: var(--muted)
     }
 
     .user-box {
       display: flex;
       align-items: center;
-      gap: 10px
+      gap: 8px
     }
 
     .avatar {
-      width: 36px;
-      height: 36px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
-      background: #28443F;
+      background: var(--ink);
       color: #fff;
+      font-size: 13px;
       font-weight: 600;
       display: grid;
       place-items: center;
@@ -1295,115 +1324,163 @@
 
     .u-txt b {
       display: block;
-      font-size: 14px;
+      font-size: 13px;
       line-height: 1.2
     }
 
     .u-txt small {
-      font-size: 12px;
+      display: block;
+      font-size: 11px;
       color: var(--muted)
     }
 
-    .mainnav {
-      grid-column: 1/-1;
-      display: flex;
-      gap: 8px;
-      align-items: stretch;
-      overflow-x: auto;
-      padding-bottom: 2px
-    }
-
-    .nav-it {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      border: 1px solid var(--line);
-      background: #fff;
-      padding: 9px 16px 9px 12px;
-      border-radius: 12px;
-      cursor: pointer;
-      font-weight: 500;
-      font-size: 14px;
-      color: var(--ink);
-      white-space: nowrap;
-      transition: background .15s, border-color .15s, color .15s
-    }
-
-    .nav-it:hover {
-      border-color: #cfcabb;
-      background: #FBFAF6
-    }
-
-    .nav-ic {
-      width: 30px;
-      height: 30px;
-      border-radius: 9px;
+    .icon-btn {
+      width: 34px;
+      height: 34px;
       display: grid;
       place-items: center;
-      background: color-mix(in srgb, var(--c, #28443F) 12%, #fff);
-      color: var(--c, #28443F);
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 10px;
+      cursor: pointer;
+      color: var(--ink);
       flex: none
     }
 
-    .nav-ic svg {
-      width: 19px;
-      height: 19px
+    .icon-btn:hover {
+      background: #FBFAF6;
+      border-color: #cfcabb
+    }
+
+    .icon-btn .icon {
+      width: 17px;
+      height: 17px
+    }
+
+    .mainnav {
+      flex-basis: 100%;
+      display: flex;
+      align-items: stretch;
+      gap: 2px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin: 6px -12px 0;
+      padding: 0 4px
+    }
+
+    .mainnav::-webkit-scrollbar {
+      display: none
+    }
+
+    .nav-it {
+      position: relative;
+      border: 0;
+      background: none;
+      padding: 10px 12px 12px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      flex: none
+    }
+
+    .nav-it:hover {
+      color: var(--ink)
     }
 
     .nav-it.on {
-      background: var(--c, #28443F);
-      border-color: var(--c, #28443F);
-      color: #fff
+      color: var(--ink);
+      font-weight: 600
     }
 
-    .nav-it.on .nav-ic {
-      background: rgba(255, 255, 255, .18);
-      color: #fff
+    .nav-it.on::after {
+      content: "";
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: -1px;
+      height: 2.5px;
+      border-radius: 2px;
+      background: var(--c, var(--ink))
     }
 
     .nav-sep {
       width: 1px;
       background: var(--line);
-      margin: 4px 4px;
+      margin: 11px 6px 13px;
       flex: none
     }
 
-    .nav-ic {
-      position: relative
-    }
-
     .nav-dot {
-      position: absolute;
-      top: -2px;
-      right: -2px;
-      width: 10px;
-      height: 10px;
+      display: inline-block;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       background: #F5B50A;
-      border: 2px solid #fff
+      margin-left: 6px;
+      vertical-align: middle
     }
 
     .head {
-      align-items: center
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 6px 0 14px;
+      flex-wrap: nowrap
     }
 
     .head-txt {
       min-width: 0
     }
 
+    .head h1 {
+      font-size: 22px;
+      letter-spacing: -.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    .head .meta {
+      margin-top: 3px;
+      font-size: 12.5px;
+      gap: 12px
+    }
+
+    .st-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      margin-right: 6px;
+      vertical-align: middle
+    }
+
+    .st-dot.bad {
+      background: var(--danger)
+    }
+
     .head-act {
       display: flex;
-      gap: 8px;
-      flex-wrap: wrap
+      gap: 6px;
+      flex: none
+    }
+
+    .head-act .btn {
+      padding: 7px 12px;
+      font-size: 13px
     }
 
     .subtabs {
       display: flex;
-      gap: 6px;
-      background: #EDEAE0;
-      padding: 4px;
-      border-radius: 12px;
-      margin-bottom: 18px;
+      gap: 3px;
+      background: #ECE9DF;
+      padding: 3px;
+      border-radius: 10px;
+      margin-bottom: 14px;
       width: max-content;
       max-width: 100%
     }
@@ -1411,13 +1488,15 @@
     .subtabs button {
       display: flex;
       align-items: center;
-      gap: 8px;
+      justify-content: center;
+      gap: 7px;
       border: 0;
       background: none;
-      padding: 9px 14px;
-      border-radius: 9px;
+      padding: 7px 14px;
+      border-radius: 8px;
       cursor: pointer;
       font-weight: 500;
+      font-size: 13px;
       color: var(--muted);
       white-space: nowrap
     }
@@ -1425,7 +1504,7 @@
     .subtabs button.on {
       background: #fff;
       color: var(--ink);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, .08)
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .08)
     }
 
     .subtabs .n {
@@ -1433,8 +1512,9 @@
       font-size: 11px;
       background: #E1DDD0;
       color: var(--muted);
-      padding: 1px 7px;
-      border-radius: 99px
+      padding: 0 7px;
+      border-radius: 99px;
+      line-height: 18px
     }
 
     .subtabs button.on .n {
@@ -1446,17 +1526,106 @@
       display: none
     }
 
+    .pm-intro {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--muted)
+    }
+
+    .pm-lock {
+      padding: 8px 12px;
+      gap: 12px
+    }
+
+    .pm-lock-th {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: #E4E0D4
+    }
+
+    .pm-lock-th img {
+      max-width: 28px;
+      max-height: 28px
+    }
+
+    .slot-empty.hilang {
+      color: var(--danger);
+      background: #FBEDEB
+    }
+
     @media (max-width:820px) {
-      .top {
-        position: static;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        background: var(--bg)
+      .top-in {
+        padding: 10px 14px 0;
+        gap: 10px
       }
 
-      .top-in {
-        grid-template-columns: 1fr auto;
-        padding: 10px 14px
+      .u-txt {
+        display: none
+      }
+
+      .mainnav {
+        margin: 4px -14px 0;
+        padding: 0 8px;
+        justify-content: space-between;
+        gap: 0
+      }
+
+      .nav-it {
+        padding: 8px 6px 11px;
+        font-size: 12.5px
+      }
+
+      .nav-it.on::after {
+        left: 6px;
+        right: 6px
+      }
+
+      .nav-sep {
+        margin: 11px 2px 13px
+      }
+
+      .nav-dot {
+        margin-left: 3px
+      }
+
+      .wrap {
+        padding: 14px
+      }
+
+      .head {
+        margin: 2px 0 12px
+      }
+
+      .head {
+        align-items: flex-start
+      }
+
+      .head h1 {
+        font-size: 19px;
+        white-space: normal;
+        line-height: 1.25
+      }
+
+      .head-act .btn span {
+        display: none
+      }
+
+      .head-act .btn {
+        padding: 8px
+      }
+
+      .meta .hide-m {
+        display: none
+      }
+
+      .subtabs {
+        width: 100%
+      }
+
+      .subtabs button {
+        flex: 1;
+        padding: 8px 6px
       }
 
       .subtabs .lb-l {
@@ -1465,6 +1634,50 @@
 
       .subtabs .lb-s {
         display: inline
+      }
+
+      .pm-lock small {
+        display: none
+      }
+
+      .pm-sec {
+        padding: 12px
+      }
+
+      .pm-head {
+        gap: 10px;
+        margin-bottom: 10px
+      }
+
+      .pm-head .btn span {
+        display: none
+      }
+
+      .pm-head .btn {
+        padding: 7px
+      }
+
+      .pm-no {
+        width: 26px;
+        height: 26px;
+        font-size: 12px
+      }
+
+      .pm-head h3 {
+        font-size: 15px
+      }
+
+      body .pending-bar {
+        bottom: 0;
+        padding: 8px 10px calc(8px + env(safe-area-inset-bottom))
+      }
+
+      body.has-pending .wrap {
+        padding-bottom: 150px
+      }
+
+      body.has-pending .toasts {
+        bottom: 140px
       }
 
       .ba {
@@ -1482,99 +1695,6 @@
 
       .ba figcaption {
         font-size: 11px
-      }
-
-      .top .brand b {
-        font-size: 14px
-      }
-
-      .u-txt {
-        display: none
-      }
-
-      .avatar {
-        width: 32px;
-        height: 32px;
-        font-size: 14px
-      }
-
-      #btnLogout span {
-        display: none
-      }
-
-      #btnLogout {
-        padding: 8px
-      }
-
-      .mainnav {
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 45;
-        background: #fff;
-        border-top: 1px solid var(--line);
-        box-shadow: 0 -4px 20px rgba(0, 0, 0, .06);
-        padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-        gap: 2px;
-        overflow: visible
-      }
-
-      .nav-it {
-        flex: 1 1 0;
-        min-width: 0;
-        flex-direction: column;
-        gap: 3px;
-        padding: 6px 2px;
-        border: 0;
-        border-radius: 10px;
-        font-size: 11px;
-        background: none
-      }
-
-      .nav-it:hover {
-        background: none
-      }
-
-      .nav-ic {
-        width: 40px;
-        height: 30px;
-        border-radius: 99px;
-        background: none
-      }
-
-      .nav-it.on {
-        background: none;
-        color: var(--c, #28443F)
-      }
-
-      .nav-it.on .nav-ic {
-        background: color-mix(in srgb, var(--c, #28443F) 14%, #fff);
-        color: var(--c, #28443F)
-      }
-
-      .nav-lb {
-        max-width: 100%;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        font-weight: 600
-      }
-
-      .nav-sep {
-        display: none
-      }
-
-      body {
-        padding-bottom: 76px
-      }
-
-      body .pending-bar {
-        bottom: calc(66px + env(safe-area-inset-bottom));
-        padding: 8px 10px
-      }
-
-      body.has-pending .wrap {
-        padding-bottom: 170px
       }
 
       body .rw-stats {
@@ -1652,39 +1772,6 @@
       .files.rw td.hide-m small {
         display: inline;
         margin-left: 6px
-      }
-
-      body.has-pending .toasts {
-        bottom: 150px
-      }
-
-      .toasts {
-        bottom: 84px
-      }
-
-      .head {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 10px
-      }
-
-      .head h1 {
-        font-size: 21px
-      }
-
-      .head-act .btn {
-        padding: 8px 12px
-      }
-
-      .subtabs {
-        width: 100%
-      }
-
-      .subtabs button {
-        flex: 1;
-        justify-content: center;
-        padding: 9px 6px;
-        font-size: 13px
       }
 
       .pending-in {
@@ -2061,7 +2148,12 @@
       transition: opacity .15s
     }
 
-    .slot:hover .slot-hover,
+    @media (hover:hover) {
+      .slot:hover .slot-hover {
+        opacity: 1
+      }
+    }
+
     .slot:focus-visible .slot-hover {
       opacity: 1
     }
@@ -2350,16 +2442,14 @@
   <div id="scrApp" class="hidden">
     <header class="top">
       <div class="top-in">
-        <div class="brand">
-          <div><b>Dashboard Admin Website</b><span>alfalahrumbia.com</span></div>
-        </div>
+        <div class="brand"><b>Dashboard Admin</b><span>alfalahrumbia.com</span></div>
         <div class="user-box">
           <span class="avatar" id="whoAva">A</span>
           <div class="u-txt"><b id="whoName">Admin</b><small id="whoRole"></small></div>
-          <button id="btnLogout" class="btn sm" title="Keluar"><svg class="icon" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="2">
+          <button id="btnLogout" class="icon-btn" title="Keluar" aria-label="Keluar"><svg class="icon"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3" />
-            </svg><span>Keluar</span></button>
+            </svg></button>
         </div>
         <nav id="mainNav" class="mainnav" aria-label="Menu utama"></nav>
       </div>
@@ -2374,16 +2464,10 @@
         <div class="head-act" id="headAct"></div>
       </div>
       <nav class="subtabs" id="subTabs">
-        <button data-tab="peta"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2">
-            <rect x="3" y="3" width="18" height="18" rx="2" />
-            <path d="M3 9h18M9 21V9" />
-          </svg><span class="lb-l">Atur Foto Halaman</span><span class="lb-s">Atur Foto</span><em class="n"
-            id="nPos">0</em></button>
-        <button data-tab="file"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2">
-            <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
-          </svg><span class="lb-l">Foto Tidak Terpakai</span><span class="lb-s">Tak Terpakai</span></button>
+        <button data-tab="peta"><span class="lb-l">Atur Foto Halaman</span><span class="lb-s">Atur Foto</span><em
+            class="n" id="nPos">0</em></button>
+        <button data-tab="file"><span class="lb-l">Foto Tidak Terpakai</span><span class="lb-s">Tak
+            Terpakai</span></button>
       </nav>
       <section id="view"></section>
     </main>
@@ -2612,12 +2696,12 @@
       document.documentElement.style.setProperty('--site', w1); document.documentElement.style.setProperty('--site2', w2);
     }
     function renderNav() {
-      const item = (key, ikon, label, on, warna) => `<button class="nav-it ${on ? 'on' : ''}" data-nav="${key}" ${warna ? `style="--c:${esc(warna)}"` : ''} aria-current="${on ? 'page' : 'false'}"><span class="nav-ic">${ikon}</span><span class="nav-lb">${esc(label)}</span></button>`;
+      const item = (key, label, on, warna, titik) => `<button class="nav-it ${on ? 'on' : ''}" data-nav="${key}" ${warna ? `style="--c:${esc(warna)}"` : ''} aria-current="${on ? 'page' : 'false'}">${esc(label)}${titik ? '<i class="nav-dot" title="Ada perubahan belum diterbitkan"></i>' : ''}</button>`;
       $('#mainNav').innerHTML =
-        S.sites.map((s, i) => item('s' + i, NAV_IKON[s.id] || NAV_IKON.web, s.singkat, diSitus() && i === S.si, s.w1).replace('</span><span class="nav-lb">', i === S.si && S.pending.size ? '<i class="nav-dot"></i></span><span class="nav-lb">' : '</span><span class="nav-lb">')).join('') +
+        S.sites.map((s, i) => item('s' + i, s.singkat, diSitus() && i === S.si, s.w1, i === S.si && S.pending.size > 0)).join('') +
         '<span class="nav-sep"></span>' +
-        item('riwayat', NAV_IKON.riwayat, 'Riwayat', S.tab === 'riwayat') +
-        item('atur', NAV_IKON.atur, 'Pengaturan', S.tab === 'atur');
+        item('riwayat', 'Riwayat', S.tab === 'riwayat') +
+        item('atur', 'Pengaturan', S.tab === 'atur');
       $$('#mainNav .nav-it').forEach(b => b.onclick = () => buka(b.dataset.nav));
       applyTheme();
     }
@@ -2653,18 +2737,20 @@
       if (diSitus() && s) {
         $('#pageTitle').textContent = s.nama;
         let h = '';
-        if (S.repo && !S.repo.push) h += '<span class="badge bad">Token server hanya bisa membaca</span>';
-        else if (S.repo) h += '<span class="badge ok">Terhubung</span>';
-        h += `<span class="hide-m">Repo ${esc(s.owner)}/${esc(s.repo)}</span>`;
+        if (S.loadErr) h += '<span><i class="st-dot bad"></i>Tidak terhubung</span>';
+        else if (S.repo && !S.repo.push) h += '<span><i class="st-dot bad"></i>Hanya bisa membaca</span>';
+        else if (S.repo) h += '<span><i class="st-dot"></i>Terhubung</span>';
+        else h += '<span>Memuat…</span>';
+        h += `<span class="hide-m">${esc(s.owner)}/${esc(s.repo)}</span>`;
         m.innerHTML = h;
-        act.innerHTML = (s.url ? `<a class="btn sm" href="${esc(s.url)}" target="_blank" rel="noopener">${IKON_BUKA}<span>Lihat website</span></a>` : '') +
-          `<button class="btn sm" id="btnReload">${IKON_ULANG}<span>Muat ulang</span></button>`;
+        act.innerHTML = (s.url ? `<a class="btn sm" href="${esc(s.url)}" target="_blank" rel="noopener" title="Buka website" aria-label="Buka website">${IKON_BUKA}<span>Buka website</span></a>` : '') +
+          `<button class="btn sm" id="btnReload" title="Muat ulang" aria-label="Muat ulang">${IKON_ULANG}<span>Muat ulang</span></button>`;
         $('#btnReload').onclick = () => { if (!konfirmasiBuang('Muat ulang')) return; S.ver = Date.now(); loadSite(); };
         $$('#subTabs button').forEach(t => t.classList.toggle('on', t.dataset.tab === S.tab));
         $('#nPos').textContent = S.peta ? S.peta.slots.size : '–';
       } else if (S.tab === 'riwayat') {
         $('#pageTitle').textContent = 'Riwayat Login';
-        m.innerHTML = '<span>Siapa yang masuk, kapan, dari perangkat apa — untuk semua website</span>'; act.innerHTML = '';
+        m.innerHTML = '<span>Aktivitas login &amp; perubahan di semua website</span>'; act.innerHTML = '';
       } else {
         $('#pageTitle').textContent = 'Pengaturan';
         m.innerHTML = '<span>Akun Anda, ukuran foto, dan daftar website</span>'; act.innerHTML = '';
@@ -2683,6 +2769,18 @@
       renderPeta(v);
     }
     const emptyBox = (ico, t, p, actions = '') => `<div class="empty"><div class="ico">${ico}</div><h3>${t}</h3><p>${p}</p>${actions}</div>`;
+    /* foto yang filenya tidak ada → tampilkan keterangan, bukan ikon gambar rusak */
+    document.addEventListener('error', e => {
+      const im = e.target;
+      if (!(im instanceof HTMLImageElement) || im.dataset.hilang) return;
+      const box = im.closest('.slot-th, .ba-th, .pm-lock-th, .th');
+      if (!box) return;
+      im.dataset.hilang = '1'; im.style.display = 'none';
+      if (box.classList.contains('pm-lock-th')) return;
+      const d = document.createElement('div'); d.className = 'slot-empty hilang';
+      d.innerHTML = ICON.warn.replace('width:26px;height:26px', 'width:20px;height:20px') + '<span>Foto hilang — ganti foto</span>';
+      box.appendChild(d);
+    }, true);
     function lightbox(src, cap) {
       const d = document.createElement('div'); d.className = 'lb';
       d.innerHTML = `<img src="${esc(src)}" alt="">${cap ? `<p>${esc(cap)}</p>` : ''}`;
@@ -2705,12 +2803,12 @@
       }
       let no = 0;
       v.innerHTML = `
-    <p class="muted" style="margin:0 0 16px;font-size:14px">Susunan di bawah mengikuti urutan halaman website dari atas ke bawah. Klik foto untuk mengganti foto atau teksnya. Perubahan baru tampil di website setelah Anda klik <b>Terbitkan</b>.</p>
+    <p class="pm-intro">Urutan sama seperti halaman website. Ketuk foto untuk menggantinya, lalu tekan <b>Terbitkan</b>.</p>
     <div class="pm">${P.items.map(it => {
         if (it.jenis === 'kunci') return `
         <div class="pm-lock">
           <div class="pm-lock-th">${it.src ? `<img src="${esc(imgUrl(it.src))}" alt="">` : ''}</div>
-          <div class="grow"><b>${esc(it.nama)}</b><small>Dikunci — tidak bisa diubah dari dashboard</small></div>
+          <div class="grow"><b>${esc(it.nama)}</b><small>Tidak bisa diubah dari dashboard</small></div>
           <span class="badge">${ICON.lock}Terkunci</span>
         </div>`;
         no++;
@@ -2721,7 +2819,7 @@
             <span class="pm-no">${no}</span>
             <div class="grow"><h3>${esc(it.nama)}</h3><small>${it.slots.length} foto${it.slots.some(s => s.judul != null) ? ' · foto &amp; teks bisa diganti' : ' · foto bisa diganti'}</small></div>
             ${nPend ? `<span class="badge warn">${nPend} diubah</span>` : ''}
-            <button class="btn sm" data-prev="${esc(it.nama)}">${ICON.eye}Lihat di website</button>
+            <button class="btn sm" data-prev="${esc(it.nama)}" title="Lihat di website" aria-label="Lihat di website">${ICON.eye}<span>Lihat di website</span></button>
           </div>
           ${it.catatan ? `<p class="pm-note">${esc(it.catatan)}</p>` : ''}
           <div class="pm-grid ${it.slots.length === 1 ? 'one' : ''}">${it.slots.map((s, i) => {
