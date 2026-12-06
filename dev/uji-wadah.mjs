@@ -67,6 +67,9 @@ for (const situs of ['smk', 'smp', 'pesantren']) {
   const pg = await api('page?site=' + situs, undefined, token);
   cek(situs + ': baca halaman', pg.status === 200, JSON.stringify(pg.j).slice(0, 200));
   const html = pg.j.html;
+  // setiap nama posisi hanya boleh muncul sekali (termasuk di komentar/skrip), kalau tidak server menolak menyimpan
+  const ganda = Object.entries([...html.matchAll(/\sdata-af(?:-t|-k|-k2)?="([^"]+)"/g)].reduce((a, m) => (a[m[0]] = (a[m[0]] || 0) + 1, a), {})).filter(([, n]) => n > 1).map(([k]) => k.trim());
+  cek(situs + ': tidak ada tanda data-af ganda', !ganda.length, ganda.join(', '));
   const wadah = [...html.matchAll(/data-af-wadah="([^"]+)"/g)].map(m => m[1]);
   cek(situs + ': ada wadah', wadah.length >= 2, wadah.join());
 
@@ -151,6 +154,32 @@ for (const situs of ['smk', 'smp', 'pesantren']) {
   await tolak('terlalu banyak', Array.from({ length: 16 }, (_, i) => `foto/x/${i}.webp`));
   await tolak('bukan daftar', 'foto/a.webp');
   htmlGanti = null;
+}
+/* ---------- beberapa foto dalam kotak <div class="photo" style="--img:…"> (SMP & SMK) ---------- */
+for (const situs of ['smk', 'smp']) {
+  const html = (await api('page?site=' + situs, undefined, token)).j.html;
+  for (const w of ['fasilitas', 'berita']) {
+    const asli = idsWadah(html, w), id = asli[asli.length - 1];
+    const tagDari = (h, i) => (h.match(new RegExp(`<[a-z]+\\b[^>]*\\sdata-af="${i}"[^>]*>`)) || [''])[0];
+    const lainDari = (h, i) => ((tagDari(h, i).match(/\sdata-af-lain="([^"]*)"/) || [])[1] || '').split('|').filter(Boolean);
+    const dihapus = () => (pohonTerakhir ? pohonTerakhir.tree : []).filter(t => t.sha === null).map(t => t.path);
+    const simpan = body => api('simpan?site=' + situs, Object.assign({ message: 'uji', files: [], edits: [] }, body), token);
+    const f0 = foto(w, 20), f1 = foto(w, 21), f2 = foto(w, 22), nm = `${situs}/${w} lain`;
+    cek(nm + ': bagian ber-data-af-multi', new RegExp(`data-af-bagian="[^"]*"[^>]*data-af-multi="8"[\\s\\S]*?data-af-wadah="${w}"`).test(html));
+    // foto utama + 2 foto lain sekaligus
+    const A = await simpan({ files: [f0, f1, f2], edits: [{ id, foto: f0.path, lain: [f1.path, f2.path] }] });
+    cek(nm + ': simpan', A.status === 200, JSON.stringify(A.j).slice(0, 300));
+    if (A.status !== 200) continue;
+    cek(nm + ': di <div> + --img', /^<div\b/.test(tagDari(A.j.html, id)) && tagDari(A.j.html, id).includes(f0.path), tagDari(A.j.html, id));
+    cek(nm + ': urutan foto lain', JSON.stringify(lainDari(A.j.html, id)) === JSON.stringify([f1.path, f2.path]), lainDari(A.j.html, id));
+    htmlGanti = A.j.html;
+    const idB = id.replace(/-\d+$/, '') + '-97', fb = foto(w, 29);
+    const D = await simpan({ files: [fb], susunan: [{ wadah: w, ids: [...asli, idB] }], edits: [{ id: idB, foto: fb.path }] });
+    cek(nm + ': kotak baru tanpa foto lain', D.status === 200 && !/data-af-lain/.test(tagDari(D.j.html, idB)) && lainDari(D.j.html, id).length === 2, JSON.stringify(D.j).slice(0, 200));
+    const E = await simpan({ susunan: [{ wadah: w, ids: asli.slice(0, -1) }] });
+    cek(nm + ': hapus kotak ikut hapus fotonya', E.status === 200 && [f0, f1, f2].every(f => dihapus().includes(f.path)), dihapus());
+    htmlGanti = null;
+  }
 }
 
 console.log(`\n${lulus} lulus, ${gagal} gagal`);

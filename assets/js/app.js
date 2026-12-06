@@ -105,7 +105,7 @@ function bacaPeta(html) {
         id, sec, jenisFoto: f.tagName === 'IMG' ? 'img' : 'bg',
         src: f.tagName === 'IMG' ? (f.hasAttribute('data-af-kosong') ? null : f.getAttribute('src')) : bgDari(f),
         judul: tx('data-af-t'), k: tx('data-af-k'), k2: tx('data-af-k2'),
-        lain: f.tagName === 'IMG' ? (f.getAttribute('data-af-lain') || '').split('|').map(s => s.trim()).filter(Boolean) : []
+        lain: (f.getAttribute('data-af-lain') || '').split('|').map(s => s.trim()).filter(Boolean)
       };
       sec.slots.push(slot); semuaSlot.set(id, slot);
     });
@@ -442,7 +442,7 @@ function nilaiSlot(slot) {
 /* foto lain dalam satu kotak: item { path } = sudah di website, { foto } = baru dipilih */
 const lainItem = x => x.foto ? x.foto.url : imgUrl(x.path);
 const kunciLain = a => a.map(x => x.path || x.foto.url).join('|');
-const bisaMulti = slot => slot.sec.multi > 1 && slot.jenisFoto === 'img';
+const bisaMulti = slot => slot.sec.multi > 1;
 function idBaru(sec) {
   const contoh = sec.slots[sec.slots.length - 1].id, pre = contoh.replace(/-?\d+$/, '') || 'foto';
   const semua = new Set([...S.peta.slots.keys(), ...S.baru.keys()]);
@@ -697,7 +697,7 @@ function buatPratinjau(fokusBagian) {
       if (el.tagName === 'IMG') { el.setAttribute('src', data); el.removeAttribute('srcset'); el.removeAttribute('loading'); el.removeAttribute('data-af-kosong'); }
       else { const st = (el.getAttribute('style') || '').replace(/--img\s*:\s*url\([^)]*\)\s*;?/g, ''); el.setAttribute('style', `--img:url('${data}');` + st); }
     }
-    if (p.lain && el.tagName === 'IMG') {
+    if (p.lain) {
       const L = p.lain.map(x => x.path || `data:${x.foto.mime};base64,${x.foto.b64}`);
       if (L.length) el.setAttribute('data-af-lain', L.join('|')); else el.removeAttribute('data-af-lain');
     }

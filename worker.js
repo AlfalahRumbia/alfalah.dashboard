@@ -567,7 +567,6 @@ function setLain(html, id, list, lama) {
   const m = cariSatu(html, new RegExp(`<([a-zA-Z][\\w-]*)\\b[^>]*?\\sdata-af="${id}"[^>]*>`, 'g'), id);
   let tag = m[0];
   if (/data-af-kunci/.test(tag)) throw err(403, 'Posisi ini dikunci.');
-  if (m[1].toLowerCase() !== 'img') throw err(400, 'Posisi ' + id + ' tidak bisa berisi beberapa foto.');
   const baru = [...new Set(list)];
   for (const p of lainDariTag(tag)) if (!baru.includes(p)) lama.push(p);
   tag = baru.length ? setAttr(tag, 'data-af-lain', escAttr(baru.join('|'))) : delAttr(tag, 'data-af-lain');
