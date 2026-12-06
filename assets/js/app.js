@@ -93,6 +93,8 @@ function bacaPeta(html) {
       jenis: 'bagian', nama: el.getAttribute('data-af-bagian'), anchor: el.id || '',
       rasio: el.getAttribute('data-af-rasio') || '4/3', catatan: el.getAttribute('data-af-catatan') || '',
       label: { t: el.getAttribute('data-af-label-t') || 'Judul', k: el.getAttribute('data-af-label-k') || 'Keterangan', k2: el.getAttribute('data-af-label-k2') || 'Keterangan 2' },
+      /* data-af-multi="8" → satu kotak boleh berisi sampai 8 foto (1 utama + 7 lain) */
+      multi: Math.min(16, Math.max(0, parseInt(el.getAttribute('data-af-multi'), 10) || 0)),
       slots: []
     };
     const seen = new Set();
@@ -102,7 +104,8 @@ function bacaPeta(html) {
       const slot = {
         id, sec, jenisFoto: f.tagName === 'IMG' ? 'img' : 'bg',
         src: f.tagName === 'IMG' ? (f.hasAttribute('data-af-kosong') ? null : f.getAttribute('src')) : bgDari(f),
-        judul: tx('data-af-t'), k: tx('data-af-k'), k2: tx('data-af-k2')
+        judul: tx('data-af-t'), k: tx('data-af-k'), k2: tx('data-af-k2'),
+        lain: f.tagName === 'IMG' ? (f.getAttribute('data-af-lain') || '').split('|').map(s => s.trim()).filter(Boolean) : []
       };
       sec.slots.push(slot); semuaSlot.set(id, slot);
     });
@@ -141,6 +144,7 @@ async function olahGambar(file, maxW) {
   return { b64: bufToB64(await blob.arrayBuffer()), url: URL.createObjectURL(blob), ext, mime: ext === 'jpg' ? 'image/jpeg' : 'image/' + ext, size: blob.size, orig: file.size, w, h };
 }
 function pickFile() { return new Promise(res => { const inp = $('#filePick'); inp.multiple = false; inp.value = ''; inp.onchange = () => res(inp.files[0] || null); inp.click(); }); }
+function pickFiles() { return new Promise(res => { const inp = $('#filePick'); inp.multiple = true; inp.value = ''; inp.onchange = () => res([...inp.files]); inp.click(); }); }
 
 /* ---------------- login & sesi ---------------- */
 function show(id) { ['scrLogin', 'scrGanti', 'scrApp'].forEach(x => $('#' + x).classList.toggle('hidden', x !== id)); }
@@ -433,8 +437,12 @@ function hitungSusunan() {
 function jumlahPerubahan() { const h = hitungSusunan(); return S.pending.size + h.hapus + h.geser; }
 function nilaiSlot(slot) {
   const p = S.pending.get(slot.id) || {};
-  return { src: p.foto ? p.foto.url : imgUrl(slot.src), judul: p.judul ?? slot.judul, k: p.k ?? slot.k, k2: p.k2 ?? slot.k2, diubah: !!S.pending.get(slot.id), baru: !!slot.baru };
+  return { src: p.foto ? p.foto.url : imgUrl(slot.src), judul: p.judul ?? slot.judul, k: p.k ?? slot.k, k2: p.k2 ?? slot.k2, diubah: !!S.pending.get(slot.id), baru: !!slot.baru, nLain: p.lain ? p.lain.length : (slot.lain || []).length };
 }
+/* foto lain dalam satu kotak: item { path } = sudah di website, { foto } = baru dipilih */
+const lainItem = x => x.foto ? x.foto.url : imgUrl(x.path);
+const kunciLain = a => a.map(x => x.path || x.foto.url).join('|');
+const bisaMulti = slot => slot.sec.multi > 1 && slot.jenisFoto === 'img';
 function idBaru(sec) {
   const contoh = sec.slots[sec.slots.length - 1].id, pre = contoh.replace(/-?\d+$/, '') || 'foto';
   const semua = new Set([...S.peta.slots.keys(), ...S.baru.keys()]);
@@ -472,7 +480,7 @@ function renderPeta(v) {
     <section class="pm-sec" data-bagian="${esc(it.nama)}">
       <div class="pm-head">
         <span class="pm-no">${no}</span>
-        <div class="grow"><h3>${esc(it.nama)}</h3><small>${urut.length} foto${W ? ` · maks. ${W.maks}` : ''}${it.slots.some(s => s.judul != null) ? ' · foto &amp; teks bisa diganti' : ''}</small></div>
+        <div class="grow"><h3>${esc(it.nama)}</h3><small>${urut.length} ${it.multi > 1 ? 'kotak' : 'foto'}${W ? ` · maks. ${W.maks}` : ''}${it.multi > 1 ? ` · tiap kotak bisa berisi ${it.multi} foto` : ''}${it.slots.some(s => s.judul != null) ? ' · foto &amp; teks bisa diganti' : ''}</small></div>
         ${nUbah ? '<span class="badge warn">Diubah</span>' : ''}
         <button class="btn sm" data-prev="${esc(it.nama)}" title="Lihat di website" aria-label="Lihat di website">${ICON.eye}<span>Lihat di website</span></button>
       </div>
@@ -484,6 +492,7 @@ function renderPeta(v) {
           <div class="slot-th" style="aspect-ratio:${esc(it.rasio)}">
             ${n.src ? `<img src="${esc(n.src)}" alt="" loading="lazy">` : `<div class="slot-empty">${ICON.img}<span>Belum ada foto</span></div>`}
             <span class="slot-no">${i + 1}</span>
+            ${n.nLain ? `<span class="slot-multi" title="${n.nLain + 1} foto di kotak ini">${ICON.img}${n.nLain + 1}</span>` : ''}
             ${n.baru ? '<span class="slot-flag baru">Baru</span>' : n.diubah ? '<span class="slot-flag">Diubah</span>' : ''}
             <span class="slot-hover">${ICON.edit}Ubah</span>
           </div>
@@ -509,12 +518,14 @@ function editSlot(slot) {
   const sec = slot.sec, old = S.pending.get(slot.id) || {}, W = sec.wadah;
   const urut = slotUrut(sec).map(s => s.id), tersimpan = urut.includes(slot.id);
   const draft = { foto: old.foto || null, judul: old.judul ?? slot.judul, k: old.k ?? slot.k, k2: old.k2 ?? slot.k2 };
+  const multi = bisaMulti(slot), lainAsli = (slot.lain || []).map(path => ({ path }));
+  draft.lain = old.lain ? [...old.lain] : [...lainAsli];
   const isHero = /beranda|hero|banner/i.test(sec.nama + ' ' + sec.anchor);
   const pos = tersimpan ? urut.indexOf(slot.id) : urut.length;
   const total = tersimpan ? urut.length : urut.length + 1;
   const tambahBaru = slot.baru && !tersimpan;
   const m = openModal(`
-<div class="modal-h"><div class="grow"><small class="muted">${esc(sec.nama)} · foto ${pos + 1} dari ${total}</small><h2>${tambahBaru ? 'Tambah foto' : esc(nilaiSlot(slot).judul || 'Ganti foto')}</h2></div><button class="btn sm ghost" data-close aria-label="Tutup">${ICON.x}</button></div>
+<div class="modal-h"><div class="grow"><small class="muted">${esc(sec.nama)} · ${multi ? 'kotak' : 'foto'} ${pos + 1} dari ${total}</small><h2>${tambahBaru ? 'Tambah foto' : esc(nilaiSlot(slot).judul || 'Ganti foto')}</h2></div><button class="btn sm ghost" data-close aria-label="Tutup">${ICON.x}</button></div>
 <div class="modal-b">
   <div class="ba">
     ${tambahBaru ? '' : `<figure><figcaption>Sekarang</figcaption><div class="ba-th" style="aspect-ratio:${esc(sec.rasio)}">${slot.src ? `<img src="${esc(imgUrl(slot.src))}" alt="">` : `<div class="slot-empty">${ICON.img}<span>Belum ada foto</span></div>`}</div></figure>
@@ -525,6 +536,9 @@ function editSlot(slot) {
     <button class="btn primary" id="pick">${ICON.img}${tambahBaru ? 'Pilih foto dari HP' : 'Ganti dengan foto baru'}</button>
     <button class="btn ghost hidden" id="unpick">Batalkan, pakai foto sekarang</button>
   </div>
+  ${multi ? `<div class="field"><span class="f">Foto lain di kotak ini <span class="muted" id="lainN"></span></span>
+    <p class="muted" style="font-size:13px;margin:0 0 8px">Tampil bergantian di kotak yang sama, setelah foto utama di atas. Pengunjung juga bisa melihat semuanya saat kotak diketuk.</p>
+    <div class="lain" id="lain"></div></div>` : ''}
   ${slot.judul != null ? `<div class="field"><label class="f" for="fT">${esc(sec.label.t)}</label><input class="in" id="fT" maxlength="150" value="${esc(draft.judul)}"></div>` : ''}
   ${(slot.k != null || slot.k2 != null) ? `<div class="row">
     ${slot.k != null ? `<div class="field"><label class="f" for="fK">${esc(sec.label.k)}</label><input class="in" id="fK" maxlength="300" value="${esc(draft.k)}"></div>` : ''}
@@ -550,6 +564,37 @@ function editSlot(slot) {
     $('#unpick', m).classList.toggle('hidden', !draft.foto || slot.baru);
   };
   drawNew();
+  const maksLain = sec.multi - 1;
+  const drawLain = () => {
+    if (!multi) return;
+    const L = draft.lain;
+    $('#lainN', m).textContent = `(${L.length} dari ${maksLain})`;
+    $('#lain', m).innerHTML = L.map((x, i) => `
+      <div class="lain-it ${x.foto ? 'baru' : ''}">
+        <div class="lain-th" style="aspect-ratio:${esc(sec.rasio)}"><img src="${esc(lainItem(x))}" alt="" loading="lazy"><span class="slot-no">${i + 2}</span></div>
+        <div class="lain-tb">
+          <button class="btn sm ghost" data-lg="${i}" data-arah="-1" ${i === 0 ? 'disabled' : ''} aria-label="Geser ke depan">←</button>
+          <button class="btn sm ghost" data-lg="${i}" data-arah="1" ${i === L.length - 1 ? 'disabled' : ''} aria-label="Geser ke belakang">→</button>
+          <button class="btn sm ghost danger" data-lh="${i}" aria-label="Hapus foto ini">${ICON.trash}</button>
+        </div>
+      </div>`).join('') + (L.length < maksLain ? `
+      <button class="lain-tambah" id="lainTambah" style="aspect-ratio:${esc(sec.rasio)}">${ICON.img}<span>Tambah foto</span></button>` : '');
+    $$('[data-lg]', m).forEach(b => b.onclick = () => {
+      const i = +b.dataset.lg, j = i + +b.dataset.arah;
+      [L[i], L[j]] = [L[j], L[i]]; drawLain();
+    });
+    $$('[data-lh]', m).forEach(b => b.onclick = () => { L.splice(+b.dataset.lh, 1); drawLain(); });
+    if ($('#lainTambah', m)) $('#lainTambah', m).onclick = async () => {
+      const fs = (await pickFiles()).slice(0, maksLain - L.length); if (!fs.length) return;
+      for (let i = 0; i < fs.length; i++) {
+        busy(true, 'Memperkecil foto…', fs.length > 1 ? `Foto ${i + 1} dari ${fs.length}` : '');
+        try { L.push({ foto: await olahGambar(fs[i], S.ukuran.lebarGaleri) }); }
+        catch (e) { toast(esc(e.message), 'bad', 7000); }
+      }
+      busy(false); drawLain();
+    };
+  };
+  drawLain();
   $('#pick', m).onclick = async () => {
     const f = await pickFile(); if (!f) return;
     busy(true, 'Memperkecil foto…');
@@ -580,6 +625,7 @@ function editSlot(slot) {
     if (t && (slot.baru || t.value.trim() !== (slot.judul || ''))) ch.judul = t.value.trim();
     if (k && (slot.baru || k.value.trim() !== (slot.k || ''))) ch.k = k.value.trim();
     if (k2 && (slot.baru || k2.value.trim() !== (slot.k2 || ''))) ch.k2 = k2.value.trim();
+    if (multi && (slot.baru ? draft.lain.length : kunciLain(draft.lain) !== kunciLain(lainAsli))) ch.lain = draft.lain;
     if (slot.baru) {
       if (!ch.foto) return toast('Pilih fotonya dulu.', 'bad');
       if (t && !ch.judul && !confirm(sec.label.t + ' masih kosong. Lanjutkan tanpa ' + sec.label.t.toLowerCase() + '?')) return;
@@ -632,6 +678,7 @@ function susunPratinjau(doc) {
       if (!el) {
         el = pola.cloneNode(true);
         [el, ...el.querySelectorAll('*')].forEach(x => ['data-af', 'data-af-t', 'data-af-k', 'data-af-k2'].forEach(a => { if (x.getAttribute(a) === idPola) x.setAttribute(a, id); }));
+        [el, ...el.querySelectorAll('[data-af-lain]')].forEach(x => x.removeAttribute('data-af-lain'));
       }
       w.insertBefore(el, jangkar);
       w.insertBefore(doc.createTextNode('\n'), jangkar);
@@ -649,6 +696,10 @@ function buatPratinjau(fokusBagian) {
       const data = `data:${p.foto.mime};base64,${p.foto.b64}`;
       if (el.tagName === 'IMG') { el.setAttribute('src', data); el.removeAttribute('srcset'); el.removeAttribute('loading'); el.removeAttribute('data-af-kosong'); }
       else { const st = (el.getAttribute('style') || '').replace(/--img\s*:\s*url\([^)]*\)\s*;?/g, ''); el.setAttribute('style', `--img:url('${data}');` + st); }
+    }
+    if (p.lain && el.tagName === 'IMG') {
+      const L = p.lain.map(x => x.path || `data:${x.foto.mime};base64,${x.foto.b64}`);
+      if (L.length) el.setAttribute('data-af-lain', L.join('|')); else el.removeAttribute('data-af-lain');
     }
     for (const [a, key] of [['data-af-t', 'judul'], ['data-af-k', 'k'], ['data-af-k2', 'k2']]) {
       if (typeof p[key] === 'string') { const t = doc.querySelector(`[${a}="${CSS.escape(id)}"]`); if (t) t.textContent = p[key]; }
@@ -696,12 +747,19 @@ async function terbitkan() {
       uploads.push({ path, foto: p.foto }); e.foto = path;
     }
     for (const k of ['judul', 'k', 'k2']) if (typeof p[k] === 'string') e[k] = p[k];
+    if (p.lain) e.lain = p.lain.map(x => {
+      if (x.path) return x.path;
+      const path = `foto/${slug(slot.sec.nama)}/${today()}-${slug(p.judul || slot.judul || id)}-${uid()}.${x.foto.ext}`;
+      uploads.push({ path, foto: x.foto });
+      return path;
+    });
     edits.push(e);
   });
   const susunan = [...S.susunan].map(([nama, ids]) => ({ wadah: S.peta.bagian.find(b => b.nama === nama).wadah.nama, ids }));
   const h = hitungSusunan(), nBaru = S.baru.size;
   const nFoto = edits.filter(e => e.foto && !S.baru.has(e.id)).length, nTeks = edits.filter(e => !S.baru.has(e.id) && ('judul' in e || 'k' in e || 'k2' in e)).length;
-  const bag = [nBaru && `tambah ${nBaru} foto`, h.hapus && `hapus ${h.hapus} foto`, h.geser && 'ubah urutan', nFoto && `ganti ${nFoto} foto`, nTeks && `ubah ${nTeks} teks`].filter(Boolean).join(', ');
+  const nLain = edits.filter(e => e.lain && !S.baru.has(e.id)).length;
+  const bag = [nBaru && `tambah ${nBaru} foto`, h.hapus && `hapus ${h.hapus} foto`, h.geser && 'ubah urutan', nFoto && `ganti ${nFoto} foto`, nLain && `atur isi ${nLain} kotak`, nTeks && `ubah ${nTeks} teks`].filter(Boolean).join(', ');
   const message = `Dashboard: ${bag} (${bagianBerubah().join(', ')})`.slice(0, 120);
   busy(true, 'Menerbitkan…', '');
   try {

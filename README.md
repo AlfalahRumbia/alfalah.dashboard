@@ -32,6 +32,8 @@ Posisi foto ditandai langsung di `index.html` tiap website (tidak mengubah tampi
 | `data-af-label-t`, `data-af-label-k`, `data-af-label-k2` (di section) | Nama kolom isian di dashboard |
 | `data-af-kunci="Logo header"` | **Dikunci** — tampil di peta, tidak bisa diubah/dihapus |
 | `data-af-wadah="fasilitas" data-af-maks="12"` (pada grid pembungkus) | Foto di bagian ini bisa **ditambah, dihapus, dan digeser**. Isinya harus anak langsung yang masing-masing punya `data-af`. Foto baru meniru foto terakhir. `data-af-min` (bawaan 1) = jumlah minimal |
+| `data-af-multi="8"` (di section ber-`data-af-bagian`) | Tiap kotak di bagian ini bisa berisi **beberapa foto** (di sini sampai 8: 1 utama + 7 lain). Di dashboard muncul daftar **Foto lain di kotak ini** |
+| `data-af-lain="foto/a.webp\|foto/b.webp"` (di `<img data-af>`) | Foto lain dalam kotak itu. **Diisi oleh dashboard**, tidak perlu ditulis manual. Website menampilkannya bergantian di kotak yang sama |
 
 Foto baru disimpan di folder `foto/<nama-bagian>/` (format WebP). Foto lama yang **diganti** otomatis dihapus bila tidak dipakai lagi.
 Foto yang **dihapus** dari bagian juga otomatis dihapus filenya. (Tab *Foto Tidak Terpakai* sudah ditiadakan.)

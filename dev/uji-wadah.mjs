@@ -8,11 +8,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const AKAR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOK = path.resolve(AKAR, '..');
 const REPO = {
-  'AlfalahRumbia/alfalah.website': [path.join(DOK, 'Website', 'alfalah.website-v2'), path.join(DOK, 'Website', 'alfalah.website')].find(p => fs.existsSync(p)),
+  'AlfalahRumbia/alfalah.website': [process.env.AF_WEB_PESANTREN, path.join(DOK, 'Website', 'alfalah.website-v2'), path.join(DOK, 'Website', 'alfalah.website')].find(p => p && fs.existsSync(p)),
   'smp-alfalahrumbia/smp.alfalah': path.join(DOK, 'smp.alfalah'),
   'AlfalahRumbia/smk.alfalah': path.join(DOK, 'smk.alfalah'),
 };
-let pohonTerakhir = null;
+let pohonTerakhir = null, htmlGanti = null; // htmlGanti: pakai HTML ini, bukan file di disk
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(typeof input === 'string' ? input : input.url);
   const m = url.pathname.match(/^\/repos\/([^/]+)\/([^/]+)(\/.*)?$/);
@@ -23,6 +23,7 @@ globalThis.fetch = async (input, init = {}) => {
   if (!sisa) return j({ permissions: { push: true } });
   if (sisa.startsWith('/git/ref/')) return j({ object: { sha: 'a'.repeat(40) } });
   if (sisa.startsWith('/git/commits/') && metode === 'GET') return j({ sha: 'a'.repeat(40), tree: { sha: 'b'.repeat(40) } });
+  if (sisa.startsWith('/contents/') && htmlGanti) return new Response(htmlGanti);
   if (sisa.startsWith('/contents/')) return new Response(fs.readFileSync(path.join(repo, decodeURIComponent(sisa.slice(10).split('?')[0])), 'utf8'));
   if (sisa === '/git/trees' && metode === 'POST') pohonTerakhir = JSON.parse(init.body);
   return j({ sha: 'c'.repeat(40), object: { sha: 'c'.repeat(40) } }, 201);
@@ -108,5 +109,49 @@ for (const situs of ['smk', 'smp', 'pesantren']) {
   const r2 = await api('simpan?site=' + situs, { message: 'uji', susunan: [{ wadah: w0, ids: [...a0].reverse() }] }, token);
   cek(`${situs}: hanya geser`, r2.status === 200 && JSON.stringify(idsWadah(r2.j.html, w0)) === JSON.stringify([...a0].reverse()), JSON.stringify(r2.j).slice(0, 200));
 }
+/* ---------- beberapa foto dalam satu kotak (data-af-lain) ---------- */
+{
+  const situs = 'pesantren', html = (await api('page?site=' + situs, undefined, token)).j.html;
+  const w = 'kegiatan', asli = idsWadah(html, w), id = asli[asli.length - 1]; // kotak terakhir = pola foto baru
+  const tagDari = (h, i) => (h.match(new RegExp(`<img\\b[^>]*\\sdata-af="${i}"[^>]*>`)) || [''])[0];
+  const lainDari = (h, i) => ((tagDari(h, i).match(/\sdata-af-lain="([^"]*)"/) || [])[1] || '').split('|').filter(Boolean);
+  const dihapus = () => (pohonTerakhir ? pohonTerakhir.tree : []).filter(t => t.sha === null).map(t => t.path);
+  const f1 = foto('lain', 1), f2 = foto('lain', 2), f3 = foto('lain', 3);
+  const simpan = (body) => api('simpan?site=' + situs, Object.assign({ message: 'uji', files: [], edits: [] }, body), token);
+
+  // A) isi 2 foto lain
+  const A = await simpan({ files: [f1, f2], edits: [{ id, lain: [f1.path, f2.path] }] });
+  cek('lain: simpan 2 foto', A.status === 200, JSON.stringify(A.j).slice(0, 300));
+  cek('lain: urutan tersimpan', JSON.stringify(lainDari(A.j.html, id)) === JSON.stringify([f1.path, f2.path]), lainDari(A.j.html, id));
+  cek('lain: file baru dikirim', pohonTerakhir.tree.filter(t => t.sha === sha).length === 2);
+  const hA = A.j.html;
+
+  htmlGanti = hA;
+  // B) buang f1, tambah f3 di depan
+  const B = await simpan({ files: [f3], edits: [{ id, lain: [f3.path, f2.path] }] });
+  cek('lain: ubah isi', B.status === 200 && JSON.stringify(lainDari(B.j.html, id)) === JSON.stringify([f3.path, f2.path]), JSON.stringify(B.j).slice(0, 200));
+  cek('lain: foto yang dibuang ikut dihapus', dihapus().includes(f1.path) && !dihapus().includes(f2.path), dihapus());
+  // C) kosongkan
+  const C = await simpan({ edits: [{ id, lain: [] }] });
+  cek('lain: kosongkan', C.status === 200 && !/data-af-lain/.test(tagDari(C.j.html, id)));
+  cek('lain: semua foto lain dihapus', dihapus().includes(f1.path) && dihapus().includes(f2.path), dihapus());
+  // D) foto baru meniru kotak terakhir tanpa membawa foto lainnya
+  const idB = id.replace(/-\d+$/, '') + '-98', fb = foto('lain', 9);
+  const D = await simpan({ files: [fb], susunan: [{ wadah: w, ids: [...asli, idB] }], edits: [{ id: idB, foto: fb.path, judul: 'Uji' }] });
+  cek('lain: kotak baru tanpa foto lain', D.status === 200 && !/data-af-lain/.test(tagDari(D.j.html, idB)) && lainDari(D.j.html, id).length === 2, JSON.stringify(D.j).slice(0, 200));
+  // E) kotak dihapus → foto lainnya ikut dihapus
+  const E = await simpan({ susunan: [{ wadah: w, ids: asli.slice(0, -1) }] });
+  cek('lain: hapus kotak ikut hapus foto lain', E.status === 200 && dihapus().includes(f1.path) && dihapus().includes(f2.path), dihapus());
+  // F) penolakan
+  const tolak = async (nama, lain) => { const x = await simpan({ edits: [{ id, lain }] }); cek('lain: tolak ' + nama, x.status === 400, x.status + ' ' + JSON.stringify(x.j)); };
+  await tolak('path keluar folder', ['../rahasia.jpg']);
+  await tolak('path berisi pemisah', ['foto/a.webp|foto/b.webp']);
+  await tolak('logo', ['assets/images/Logo/SMP.jpg']);
+  await tolak('bukan gambar', ['index.html']);
+  await tolak('terlalu banyak', Array.from({ length: 16 }, (_, i) => `foto/x/${i}.webp`));
+  await tolak('bukan daftar', 'foto/a.webp');
+  htmlGanti = null;
+}
+
 console.log(`\n${lulus} lulus, ${gagal} gagal`);
 process.exit(gagal ? 1 : 0);

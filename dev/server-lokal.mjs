@@ -20,7 +20,7 @@ const DOKUMEN = path.resolve(AKAR, '..');
 const PORT = Number(process.env.PORT || 8787);
 const REPO_LOKAL = {
   // pakai worktree cabang dashboard-v2 bila ada (berisi tanda data-af-wadah)
-  'AlfalahRumbia/alfalah.website': [path.join(DOKUMEN, 'Website', 'alfalah.website-v2'), path.join(DOKUMEN, 'Website', 'alfalah.website')].find(p => fs.existsSync(p)),
+  'AlfalahRumbia/alfalah.website': [process.env.AF_WEB_PESANTREN, path.join(DOKUMEN, 'Website', 'alfalah.website-v2'), path.join(DOKUMEN, 'Website', 'alfalah.website')].find(p => p && fs.existsSync(p)),
   'smp-alfalahrumbia/smp.alfalah': path.join(DOKUMEN, 'smp.alfalah'),
   'AlfalahRumbia/smk.alfalah': path.join(DOKUMEN, 'smk.alfalah'),
 };

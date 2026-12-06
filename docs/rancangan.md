@@ -54,6 +54,14 @@ dev/uji-wadah.mjs     uji tambah/hapus/geser foto di ketiga website
 - Batas: Fasilitas 12, Kegiatan/Berita 12, Galeri 12, Kegiatan Harian 16.
 - Uji: `node dev/uji-wadah.mjs` (memakai index.html asli ketiga website).
 
+## Beberapa foto dalam satu kotak (6 Desember 2026)
+
+- Website pesantren: bagian Kegiatan Pesantren, Kegiatan Harian, dan Fasilitas memakai `data-af-multi="8"` pada section.
+- Foto tambahan disimpan di atribut `data-af-lain` pada `<img data-af>` (dipisah `|`). Satu kotak tetap satu posisi, jadi tambah/hapus/geser kotak tidak berubah.
+- Website menampilkan foto kotak bergantian (dengan titik penanda) dan lightbox menelusuri semua foto kotak itu.
+- Server (`setLain` di worker.js): maks. 15 foto lain per kotak, path harus aman; foto yang dibuang, atau kotak yang dihapus, ikut dihapus filenya. Kotak baru tidak menyalin foto lain milik kotak pola.
+- Uji: `node dev/uji-wadah.mjs` (bagian "lain"). Folder website bisa dipilih dengan `AF_WEB_PESANTREN=<folder>`.
+
 ## Keputusan yang masih terbuka
 
 - Batas foto per bagian (usulan: Fasilitas 12, Kegiatan 12, Galeri beranda 9).

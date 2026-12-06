@@ -184,6 +184,19 @@ code.i { font-family: var(--font-mono); font-size: .88em; background: var(--kart
 .slot-tambah:hover, .slot-tambah:focus-visible { border-color: var(--primer); background: var(--kartu-2); }
 .slot-flag.baru { background: var(--primer); }
 
+/* ---------- beberapa foto dalam satu kotak ---------- */
+.slot-multi { position: absolute; top: 7px; right: 7px; display: flex; align-items: center; gap: 4px; background: rgba(8,18,43,.7); color: #fff; font-size: 11.5px; font-weight: 700; padding: 2px 8px 2px 6px; border-radius: 999px; }
+.slot-multi .icon { width: 13px; height: 13px; }
+.lain { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.lain-it { border: 1px solid var(--garis); border-radius: 10px; overflow: hidden; background: var(--kartu); }
+.lain-it.baru { border-color: var(--sukses); box-shadow: 0 0 0 2px var(--sukses-garis); }
+.lain-th { position: relative; background: var(--kartu-3); }
+.lain-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lain-tb { display: flex; justify-content: space-between; gap: 2px; padding: 4px; }
+.lain-tb .btn { padding: 4px 8px; min-height: 30px; }
+.lain-tambah { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; border: 2px dashed var(--garis-2, var(--garis)); border-radius: 10px; background: transparent; color: var(--primer); font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit; }
+.lain-tambah:hover, .lain-tambah:focus-visible { border-color: var(--primer); background: var(--kartu-2); }
+
 /* ---------- tabel ---------- */
 .tbl-wrap { overflow-x: auto; border: 1px solid var(--garis); border-radius: var(--radius); background: var(--kartu); }
 table.files { width: 100%; border-collapse: collapse; font-size: 14px; }

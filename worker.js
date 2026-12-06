@@ -9,6 +9,8 @@
      <img data-af="fasilitas-1">                → foto yang bisa diganti
      <h4 data-af-t="fasilitas-1">               → teks judul (opsional)
      data-af-k / data-af-k2                     → teks tambahan (opsional)
+     data-af-lain="foto/a.webp|foto/b.webp"     → foto tambahan dalam kotak yang sama
+       (hanya di bagian ber-data-af-multi; diatur dashboard)
      <img data-af-kunci="Logo header">          → dikunci, tidak bisa diubah
 
    SECRET yang harus diisi di Cloudflare (Settings → Variables and Secrets):
@@ -48,6 +50,7 @@ const SESSION_JAM = 12;
 const IMG_EXT = /\.(jpe?g|png|webp|gif|avif|svg)$/i;
 const NEW_FILE = /^foto\/[a-z0-9][a-z0-9-]{0,40}\/[a-z0-9][a-z0-9._-]{0,150}\.(webp|jpe?g|png|gif|avif)$/;
 const SLOT_ID = /^[a-z0-9][a-z0-9-]{0,40}$/;
+const LAIN_MAKS = 15;                     // foto tambahan per kotak (data-af-lain)
 // File dengan nama seperti ini TIDAK PERNAH bisa dihapus/diganti lewat dashboard
 const DILINDUNGI = /(logo|favicon|icon|apple-touch|og-image)/i;
 
@@ -394,6 +397,12 @@ async function simpan(req, env, site, sesi) {
     if (e.foto != null && !fotoBaru.has(e.foto) && !(typeof e.foto === 'string' && e.pakaiLagi)) throw err(400, 'Foto untuk posisi ' + e.id + ' belum diunggah.');
     if (e.foto != null && e.pakaiLagi && (!amanPath(e.foto) || !IMG_EXT.test(e.foto) || DILINDUNGI.test(e.foto))) throw err(400, 'Foto tidak valid: ' + e.foto);
     if (e.foto != null && e.kosong) throw err(400, 'Posisi ' + e.id + ' tidak bisa diganti dan dikosongkan sekaligus.');
+    if (e.lain != null) {
+      if (!Array.isArray(e.lain) || e.lain.length > LAIN_MAKS) throw err(400, 'Daftar foto lain untuk posisi ' + e.id + ' tidak valid (maks. ' + LAIN_MAKS + ').');
+      for (const p of e.lain) {
+        if (typeof p !== 'string' || p.includes('|') || (!fotoBaru.has(p) && (!amanPath(p) || !IMG_EXT.test(p) || DILINDUNGI.test(p)))) throw err(400, 'Foto tidak valid: ' + p);
+      }
+    }
   }
   const pesan = String(b.message || 'Dashboard: perbarui foto').slice(0, 120) + ` — oleh ${sesi.u}`;
 
@@ -413,6 +422,7 @@ async function simpan(req, env, site, sesi) {
     for (const e of b.edits) {
       if (e.foto != null) h = setFoto(h, e.id, e.foto, lama);
       if (e.kosong === true) h = kosongkanFoto(h, e.id, lama);
+      if (Array.isArray(e.lain)) h = setLain(h, e.id, e.lain, lama);
       if (typeof e.judul === 'string') { h = setTeks(h, 'data-af-t', e.id, teks(e.judul, 150)); h = setAlt(h, e.id, teks(e.judul, 150)); }
       if (typeof e.k === 'string') h = setTeks(h, 'data-af-k', e.id, teks(e.k, 300));
       if (typeof e.k2 === 'string') h = setTeks(h, 'data-af-k2', e.id, teks(e.k2, 150));
@@ -542,12 +552,26 @@ function susunWadah(html, nama, ids, lama) {
     if (ada.has(id)) return ada.get(id).s;
     if (new RegExp(`\\sdata-af(?:-t|-k|-k2)?="${escRe(id)}"`).test(html) || baru.includes(id)) throw err(400, 'Nama posisi foto baru sudah dipakai: ' + id);
     baru.push(id);
-    return pola.s.replace(new RegExp(`(\\sdata-af(?:-t|-k|-k2)?=")${escRe(pola.id)}"`, 'g'), `$1${id}"`);
+    // foto baru meniru kotak terakhir, tapi tanpa foto-foto lain milik kotak itu
+    return pola.s.replace(new RegExp(`(\\sdata-af(?:-t|-k|-k2)?=")${escRe(pola.id)}"`, 'g'), `$1${id}"`).replace(/\sdata-af-lain\s*=\s*(?:"[^"]*"|'[^']*')/g, '');
   });
-  for (const i of items) if (!ids.includes(i.id)) { const f = fotoDariTag(i.tag); if (f) lama.push(f); }
+  for (const i of items) if (!ids.includes(i.id)) { const f = fotoDariTag(i.tag); if (f) lama.push(f); lama.push(...lainDariTag(i.tag)); }
   const pemisah = W.anak.length > 1 ? html.slice(W.anak[0].b, W.anak[1].a) : '\n';
   const awal = html.slice(W.isiMulai, W.anak[0].a), akhir = html.slice(W.anak[W.anak.length - 1].b, W.isiAkhir);
   return { html: html.slice(0, W.isiMulai) + awal + out.join(pemisah) + akhir + html.slice(W.isiAkhir), baru };
+}
+
+/* foto tambahan dalam satu kotak: <img data-af="x-1" data-af-lain="a.webp|b.webp"> */
+function lainDariTag(tag) { return (getAttr(tag, 'data-af-lain') || '').split('|').map(s => s.trim()).filter(Boolean); }
+function setLain(html, id, list, lama) {
+  const m = cariSatu(html, new RegExp(`<([a-zA-Z][\\w-]*)\\b[^>]*?\\sdata-af="${id}"[^>]*>`, 'g'), id);
+  let tag = m[0];
+  if (/data-af-kunci/.test(tag)) throw err(403, 'Posisi ini dikunci.');
+  if (m[1].toLowerCase() !== 'img') throw err(400, 'Posisi ' + id + ' tidak bisa berisi beberapa foto.');
+  const baru = [...new Set(list)];
+  for (const p of lainDariTag(tag)) if (!baru.includes(p)) lama.push(p);
+  tag = baru.length ? setAttr(tag, 'data-af-lain', escAttr(baru.join('|'))) : delAttr(tag, 'data-af-lain');
+  return html.slice(0, m.index) + tag + html.slice(m.index + m[0].length);
 }
 
 function kosongkanFoto(html, id, lama = []) {
