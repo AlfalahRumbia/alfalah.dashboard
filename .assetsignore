@@ -5,3 +5,8 @@ wrangler.jsonc
 .assetsignore
 README.md
 node_modules
+docs
+.dev.vars
+.claude
+.gitignore
+dev

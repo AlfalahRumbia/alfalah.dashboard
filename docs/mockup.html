@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup Dashboard Al-Falah (data contoh)</title>
+<style>
+  :root{
+    --primer:#1d4ed8;--primer-muda:#e8f0fe;--gradien:linear-gradient(135deg,#2563eb 0%,#0369a1 100%);
+    --latar:#f2f5fb;--kartu:#fff;--kartu-2:#f7f9fd;--teks:#14213d;--teks-2:#46536e;--teks-3:#5f6b85;
+    --garis:#e1e7f1;--sukses:#047857;--sukses-muda:#e6f6ef;--peringatan:#b45309;--peringatan-muda:#fff5e1;
+    --bahaya:#dc2626;--bahaya-muda:#fdecec;--sidebar:#0b1f4d;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#dfe5f0;color:var(--teks);padding:28px 16px 60px}
+  h1.judul{font-size:20px;text-align:center;margin-bottom:6px}
+  p.sub{text-align:center;color:var(--teks-2);font-size:13px;margin-bottom:24px}
+  .deret{display:flex;flex-wrap:wrap;gap:28px;justify-content:center}
+  .wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .label{font-size:13px;font-weight:700;color:var(--teks-2)}
+  .hp{width:360px;height:740px;background:var(--latar);border-radius:34px;border:10px solid #111827;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(15,23,42,.25)}
+  .status{height:24px;background:#fff;font-size:11px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;color:#111;font-weight:600}
+  .atas{background:#fff;border-bottom:1px solid var(--garis);padding:10px 14px;display:flex;align-items:center;gap:10px}
+  .atas .logo{width:34px;height:34px;border-radius:10px;background:var(--gradien);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+  .atas .t{flex:1;line-height:1.2}
+  .atas .t b{font-size:15px;display:block}
+  .atas .t span{font-size:11.5px;color:var(--teks-3)}
+  .pilih{display:flex;align-items:center;gap:6px;background:var(--primer-muda);color:var(--primer);font-weight:700;font-size:13px;padding:8px 12px;border-radius:999px}
+  .isi{flex:1;overflow:auto;padding:14px}
+  .kartu{background:var(--kartu);border:1px solid var(--garis);border-radius:16px;padding:14px;margin-bottom:12px}
+  .kartu h3{font-size:15px;margin-bottom:2px}
+  .kecil{font-size:12px;color:var(--teks-3)}
+  .stat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .stat .kartu{margin:0}
+  .stat b{font-size:24px;display:block;margin-top:4px}
+  .menu-bawah{height:66px;background:#fff;border-top:1px solid var(--garis);display:grid;grid-template-columns:repeat(4,1fr)}
+  .menu-bawah div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;color:var(--teks-3);font-weight:600}
+  .menu-bawah div.on{color:var(--primer)}
+  .menu-bawah div.on i{background:var(--primer-muda)}
+  .menu-bawah i{width:46px;height:28px;border-radius:999px;display:grid;place-items:center}
+  .menu-bawah svg{width:20px;height:20px}
+  .bilah{margin:0 10px 8px;background:var(--sukses);color:#fff;border-radius:14px;padding:11px 12px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;box-shadow:0 6px 18px rgba(4,120,87,.35)}
+  .bilah span{flex:1}
+  .bilah button{background:#fff;color:var(--sukses);border:0;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;font-family:inherit}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;font-weight:700;font-size:14px;border:1px solid var(--garis);background:#fff;color:var(--teks);font-family:inherit;width:100%}
+  .btn.primer{background:var(--gradien);color:#fff;border:0}
+  .btn.garis{border:1.5px dashed #9db4e8;color:var(--primer);background:var(--primer-muda)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+  .foto{aspect-ratio:1;border-radius:10px;position:relative;overflow:hidden}
+  .foto .n{position:absolute;top:5px;left:5px;background:rgba(0,0,0,.55);color:#fff;font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 7px}
+  .foto.baru{outline:3px solid var(--sukses);outline-offset:-3px}
+  .foto.baru::after{content:"Baru";position:absolute;bottom:5px;right:5px;background:var(--sukses);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px}
+  .f1{background:linear-gradient(135deg,#7aa6c2,#3d6b8a)}.f2{background:linear-gradient(135deg,#c8a97e,#8a6a3f)}.f3{background:linear-gradient(135deg,#8fbf9a,#4c7f5a)}
+  .f4{background:linear-gradient(135deg,#b7a2d6,#6d5a96)}.f5{background:linear-gradient(135deg,#e3b38a,#b06d3b)}.f6{background:linear-gradient(135deg,#9ab0c9,#55708f)}
+  .kepala{display:flex;align-items:center;gap:10px}
+  .kepala .no{width:26px;height:26px;border-radius:999px;background:var(--sidebar);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+  .kepala .t{flex:1}
+  .chip{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--kartu-2);color:var(--teks-2);border:1px solid var(--garis)}
+  .chip.ok{background:var(--sukses-muda);color:var(--sukses);border-color:#b5e3cd}
+  .chip.kunci{background:#f1f3f8}
+  .album{display:flex;gap:12px;align-items:center}
+  .album .sampul{width:72px;height:72px;border-radius:12px;flex:none}
+  .album .t{flex:1}
+  .album b{font-size:14.5px}
+  .aktivitas{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--garis);font-size:13px}
+  .aktivitas:first-of-type{border-top:0}
+  .dot{width:8px;height:8px;border-radius:99px;background:var(--sukses);margin-top:6px;flex:none}
+  .dot.k{background:var(--peringatan)}
+  .lembar{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:10px 16px 18px;box-shadow:0 -10px 30px rgba(15,23,42,.18)}
+  .tirai{position:absolute;inset:0;background:rgba(8,18,43,.45)}
+  .pegangan{width:40px;height:4px;border-radius:9px;background:#cfd6e4;margin:0 auto 12px}
+  .opsi{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--garis);font-size:14.5px;font-weight:600}
+  .opsi i{width:40px;height:40px;border-radius:12px;background:var(--primer-muda);color:var(--primer);display:grid;place-items:center}
+  .opsi i svg{width:20px;height:20px}
+  .opsi small{display:block;font-weight:500;color:var(--teks-3);font-size:12px}
+  .masuk{flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px;background:linear-gradient(180deg,#e8f0fe 0%,var(--latar) 45%)}
+  .masuk .logo{width:64px;height:64px;border-radius:18px;background:var(--gradien);color:#fff;display:grid;place-items:center;font-weight:800;font-size:24px;margin:0 auto 14px}
+  .masuk h2{text-align:center;font-size:20px}
+  .masuk p{text-align:center;color:var(--teks-2);font-size:13px;margin:4px 0 22px}
+  .fld{margin-bottom:14px}
+  .fld label{font-size:13px;font-weight:700;display:block;margin-bottom:6px}
+  .fld div{height:48px;border:1px solid var(--garis);border-radius:12px;background:#fff;display:flex;align-items:center;padding:0 14px;color:var(--teks-3);font-size:14px}
+  .catatan{max-width:900px;margin:30px auto 0;background:#fff;border-radius:16px;padding:18px 20px;font-size:13.5px;color:var(--teks-2);line-height:1.6}
+  .catatan b{color:var(--teks)}
+</style>
+</head>
+<body>
+<h1 class="judul">Contoh tampilan dashboard baru di HP Android</h1>
+<p class="sub">Hanya data contoh. Warna dan font mengikuti Arsip Digital. Menu ada di bawah agar mudah dijangkau jempol.</p>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-rumah" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-hal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-gal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></symbol>
+  <symbol id="i-lain" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></symbol>
+  <symbol id="i-kamera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-tukar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8"/></symbol>
+  <symbol id="i-tulis" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="i-sampah" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-bawah" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></symbol>
+</svg>
+
+<div class="deret">
+
+  <!-- 1. MASUK -->
+  <div class="wrap"><div class="label">1 · Masuk</div>
+  <div class="hp"><div class="status"><span>07.30</span><span>4G ▮▮▮</span></div>
+    <div class="masuk">
+      <div class="logo">AF</div>
+      <h2>Dashboard Website</h2>
+      <p>Al-Falah Rumbia · Pesantren, SMP, SMK</p>
+      <div class="fld"><label>Email</label><div>nama@alfalahrumbia.com</div></div>
+      <div class="fld"><label>Password</label><div>••••••••</div></div>
+      <button class="btn primer" style="margin-top:6px">Masuk</button>
+      <p style="margin-top:18px;font-size:12px">Lupa password? Hubungi Admin Utama.</p>
+    </div>
+  </div></div>
+
+  <!-- 2. BERANDA -->
+  <div class="wrap"><div class="label">2 · Beranda</div>
+  <div class="hp"><div class="status"><span>07.31</span><span>4G ▮▮▮</span></div>
+    <div class="atas"><div class="logo">AF</div><div class="t"><b>Assalamu'alaikum, Toha</b><span>Admin Utama</span></div></div>
+    <div class="isi">
+      <div class="kartu" style="background:var(--gradien);color:#fff;border:0">
+        <div class="kecil" style="color:#dbe7ff">Website yang sedang dibuka</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
+          <b style="font-size:17px">SMK Al Falah Rumbia</b>
+          <span class="pilih" style="background:rgba(255,255,255,.2);color:#fff">Ganti <svg width="14" height="14"><use href="#i-bawah"/></svg></span>
+        </div>
+        <div class="kecil" style="color:#dbe7ff;margin-top:6px">● Tersambung · terakhir terbit 2 jam lalu</div>
+      </div>
+      <div class="stat">
+        <div class="kartu"><div class="kecil">Foto di halaman</div><b>24</b></div>
+        <div class="kartu"><div class="kecil">Album galeri</div><b>6</b></div>
+        <div class="kartu" style="background:var(--peringatan-muda);border-color:#f1d49a"><div class="kecil" style="color:var(--peringatan)">Belum terbit</div><b style="color:var(--peringatan)">3</b></div>
+        <div class="kartu"><div class="kecil">Foto tak terpakai</div><b>2</b></div>
+      </div>
+      <div class="kartu"><h3>Mau apa hari ini?</h3>
+        <div style="display:grid;gap:8px;margin-top:10px">
+          <button class="btn"><svg width="18" height="18"><use href="#i-tukar"/></svg>Ganti foto di halaman</button>
+          <button class="btn"><svg width="18" height="18"><use href="#i-plus"/></svg>Tambah album galeri</button>
+        </div>
+      </div>
+      <div class="kartu"><h3>Aktivitas terakhir</h3>
+        <div class="aktivitas"><i class="dot"></i><div><b>operator.smk</b> menerbitkan 2 foto Fasilitas<div class="kecil">2 jam lalu · HP Android</div></div></div>
+        <div class="aktivitas"><i class="dot k"></i><div><b>Toha</b> membuat album "Ramadhan 1448 H"<div class="kecil">Kemarin · Laptop</div></div></div>
+      </div>
+    </div>
+    <div class="menu-bawah">
+      <div class="on"><i><svg><use href="#i-rumah"/></svg></i>Beranda</div>
+      <div><i><svg><use href="#i-hal"/></svg></i>Halaman</div>
+      <div><i><svg><use href="#i-gal"/></svg></i>Galeri</div>
+      <div><i><svg><use href="#i-lain"/></svg></i>Lainnya</div>
+    </div>
+  </div></div>
+
+  <!-- 3. HALAMAN -->
+  <div class="wrap"><div class="label">3 · Halaman (ganti &amp; tambah foto)</div>
+  <div class="hp"><div class="status"><span>07.33</span><span>4G ▮▮▮</span></div>
+    <div class="atas"><div class="t"><b>Halaman Utama</b><span>Urut seperti di website</span></div><span class="pilih">SMK <svg width="14" height="14"><use href="#i-bawah"/></svg></span></div>
+    <div class="isi">
+      <div class="kartu" style="display:flex;align-items:center;gap:10px;padding:10px 14px"><div class="logo" style="width:30px;height:30px;border-radius:8px;background:var(--gradien)"></div><div style="flex:1"><b style="font-size:14px">Logo</b><div class="kecil">Tidak bisa diubah</div></div><span class="chip kunci">🔒 Terkunci</span></div>
+      <div class="kartu">
+        <div class="kepala"><span class="no">2</span><div class="t"><h3>Fasilitas</h3><div class="kecil">5 dari maks. 12 foto</div></div><span class="chip ok">2 diubah</span></div>
+        <div class="grid">
+          <div class="foto f1"><span class="n">1</span></div><div class="foto f2"><span class="n">2</span></div><div class="foto f3 baru"><span class="n">3</span></div>
+          <div class="foto f4"><span class="n">4</span></div><div class="foto f5 baru"><span class="n">5</span></div>
+          <div class="foto" style="border:1.5px dashed #9db4e8;background:var(--primer-muda);display:grid;place-items:center;color:var(--primer)"><svg width="26" height="26"><use href="#i-plus"/></svg></div>
+        </div>
+        <div class="kecil">Ketuk foto untuk ganti · tahan &amp; geser untuk urutkan</div>
+      </div>
+      <div class="kartu">
+        <div class="kepala"><span class="no">3</span><div class="t"><h3>Galeri</h3><div class="kecil">6 dari maks. 9 foto</div></div></div>
+        <div class="grid"><div class="foto f6"><span class="n">1</span></div><div class="foto f3"><span class="n">2</span></div><div class="foto f2"><span class="n">3</span></div></div>
+      </div>
+    </div>
+    <div class="bilah"><span>3 perubahan belum terbit</span><button>Terbitkan</button></div>
+    <div class="menu-bawah">
+      <div><i><svg><use href="#i-rumah"/></svg></i>Beranda</div>
+      <div class="on"><i><svg><use href="#i-hal"/></svg></i>Halaman</div>
+      <div><i><svg><use href="#i-gal"/></svg></i>Galeri</div>
+      <div><i><svg><use href="#i-lain"/></svg></i>Lainnya</div>
+    </div>
+  </div></div>
+
+  <!-- 4. KETUK FOTO -->
+  <div class="wrap"><div class="label">4 · Setelah foto diketuk</div>
+  <div class="hp"><div class="status"><span>07.34</span><span>4G ▮▮▮</span></div>
+    <div class="atas"><div class="t"><b>Halaman Utama</b><span>Urut seperti di website</span></div><span class="pilih">SMK <svg width="14" height="14"><use href="#i-bawah"/></svg></span></div>
+    <div class="isi"><div class="kartu"><div class="grid"><div class="foto f1"></div><div class="foto f2"></div><div class="foto f3"></div></div></div></div>
+    <div class="tirai"></div>
+    <div class="lembar">
+      <div class="pegangan"></div>
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:8px"><div class="foto f2" style="width:64px;height:64px;flex:none"></div><div><b>Fasilitas · foto 2</b><div class="kecil">Laboratorium Komputer</div></div></div>
+      <div class="opsi"><i><svg><use href="#i-kamera"/></svg></i><div>Ambil dari kamera / galeri HP<small>Otomatis diperkecil &amp; dipotong rapi</small></div></div>
+      <div class="opsi"><i><svg><use href="#i-tukar"/></svg></i><div>Pakai foto yang sudah ada<small>Dari foto lama di website</small></div></div>
+      <div class="opsi"><i><svg><use href="#i-tulis"/></svg></i><div>Ubah judul &amp; keterangan</div></div>
+      <div class="opsi" style="border:0;color:var(--bahaya)"><i style="background:var(--bahaya-muda);color:var(--bahaya)"><svg><use href="#i-sampah"/></svg></i><div>Hapus foto dari bagian ini<small style="color:var(--teks-3)">Bisa dibatalkan sebelum terbit</small></div></div>
+    </div>
+  </div></div>
+
+  <!-- 5. GALERI -->
+  <div class="wrap"><div class="label">5 · Galeri (album, foto tanpa batas)</div>
+  <div class="hp"><div class="status"><span>07.36</span><span>4G ▮▮▮</span></div>
+    <div class="atas"><div class="t"><b>Galeri</b><span>Tampil di halaman galeri website</span></div><span class="pilih">SMK <svg width="14" height="14"><use href="#i-bawah"/></svg></span></div>
+    <div class="isi">
+      <button class="btn primer" style="margin-bottom:12px"><svg width="18" height="18"><use href="#i-plus"/></svg>Buat album baru</button>
+      <div class="kartu album"><div class="sampul f5"></div><div class="t"><b>Ramadhan 1448 H</b><div class="kecil">18 foto · Mar 2027</div><span class="chip" style="margin-top:6px;display:inline-block;background:var(--peringatan-muda);color:var(--peringatan);border-color:#f1d49a">Belum terbit</span></div></div>
+      <div class="kartu album"><div class="sampul f1"></div><div class="t"><b>Kunjungan Industri</b><div class="kecil">32 foto · Feb 2027</div></div></div>
+      <div class="kartu album"><div class="sampul f3"></div><div class="t"><b>Upacara HUT RI</b><div class="kecil">24 foto · Agu 2026</div></div></div>
+      <div class="kartu album"><div class="sampul f4"></div><div class="t"><b>Pentas Seni</b><div class="kecil">40 foto · Jun 2026</div></div></div>
+    </div>
+    <div class="bilah"><span>1 album belum terbit</span><button>Terbitkan</button></div>
+    <div class="menu-bawah">
+      <div><i><svg><use href="#i-rumah"/></svg></i>Beranda</div>
+      <div><i><svg><use href="#i-hal"/></svg></i>Halaman</div>
+      <div class="on"><i><svg><use href="#i-gal"/></svg></i>Galeri</div>
+      <div><i><svg><use href="#i-lain"/></svg></i>Lainnya</div>
+    </div>
+  </div></div>
+
+</div>
+
+<div class="catatan">
+  <b>Catatan rancangan:</b> Di laptop, menu bawah berubah menjadi sidebar gelap seperti Arsip Digital.
+  Setiap perubahan langsung tersimpan sebagai draf, sehingga tidak hilang bila aplikasi di HP tertutup.
+  Bilah hijau hanya muncul bila ada perubahan yang belum terbit. Menu <b>Lainnya</b> berisi Riwayat, Foto tidak terpakai,
+  Kelola pengguna (Admin Utama), Pengaturan, Bantuan, dan Keluar.
+</div>
+</body>
+</html>

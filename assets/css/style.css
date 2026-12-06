@@ -1,0 +1,567 @@
+/* =====================================================================
+   style.css — Dasar & tata letak (sidebar gelap, tema biru, mode terang/gelap)
+   ===================================================================== */
+
+/* --- Font: Plus Jakarta Sans (self-hosted, SIL OFL 1.1 — lihat assets/fonts/) --- */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("../fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("../fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* --- Warna: mode terang (bawaan) ---
+   Semua warna komponen memakai variabel di sini. Mode gelap hanya
+   mengganti nilai variabel (blok di bawah). Kontras teks >= 4.5:1. */
+:root {
+  color-scheme: light;
+
+  /* Biru utama */
+  --primer: #1d4ed8;
+  --primer-tua: #1e40af;
+  --primer-muda: #e8f0fe;
+  --gradien: linear-gradient(135deg, #2563eb 0%, #0369a1 100%);
+  --teks-pada-primer: #ffffff;
+  --bayang-primer: rgba(37, 99, 235, 0.28);
+  --fokus: rgba(37, 99, 235, 0.45);
+  --sorot: rgba(37, 99, 235, 0.07);
+
+  /* Sidebar (gelap di kedua mode) */
+  --sidebar: #0b1f4d;
+  --sidebar-2: #10306e;
+  --sidebar-teks: #c7d5f3;
+  --sidebar-judul: #8fa7d9;
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-garis: rgba(255, 255, 255, 0.08);
+
+  /* Netral */
+  --latar: #f2f5fb;
+  --kartu: #ffffff;
+  --kartu-2: #f7f9fd;
+  --kartu-3: #eef3fb;
+  --teks: #14213d;
+  --teks-2: #46536e;
+  --teks-3: #5f6b85;
+  --garis: #e1e7f1;
+  --garis-kuat: #b9c3d6;
+  --topbar-latar: rgba(255, 255, 255, 0.9);
+  --tirai: rgba(8, 18, 43, 0.5);
+  --pekat: #14213d;
+  --pekat-teks: #ffffff;
+
+  /* Status: latar muda, garis, dan teks */
+  --sukses: #047857;
+  --sukses-muda: #e6f6ef;
+  --sukses-garis: #b5e3cd;
+  --sukses-teks: #065f46;
+  --peringatan: #b45309;
+  --peringatan-muda: #fff5e1;
+  --peringatan-garis: #f1d49a;
+  --peringatan-teks: #8a3c0b;
+  --bahaya: #dc2626;
+  --bahaya-muda: #fdecec;
+  --bahaya-garis: #f3c2c2;
+  --bahaya-teks: #991b1b;
+  --info: #1d4ed8;
+  --info-muda: #e8f0fe;
+  --info-garis: #c3d5fb;
+  --info-teks: #1e3a8a;
+  --abu-muda: #edf1f7;
+
+  --radius: 12px;
+  --radius-kecil: 8px;
+  --bayang: 0 1px 2px rgba(11, 31, 77, 0.04), 0 2px 8px rgba(11, 31, 77, 0.06);
+  --bayang-besar: 0 12px 32px rgba(11, 31, 77, 0.18);
+  --lebar-sidebar: 260px;
+  --lebar-konten: 1440px;
+  --tinggi-topbar: 64px;
+
+  --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+/* --- Warna: mode gelap ---
+   Hanya bila user memilih Gelap (data-tema="gelap", dipasang
+   assets/js/tema.js sebelum halaman tampil). Bawaan selalu terang. */
+:root[data-tema="gelap"] {
+  color-scheme: dark;
+  --primer: #7cb2ff;
+  --primer-tua: #a9cbff;
+  --primer-muda: #16284a;
+  --bayang-primer: rgba(0, 0, 0, 0.35);
+  --fokus: rgba(124, 178, 255, 0.55);
+  --sorot: rgba(124, 178, 255, 0.08);
+  --sidebar: #08142f;
+  --sidebar-2: #0c1c42;
+  --latar: #0b1220;
+  --kartu: #121b2d;
+  --kartu-2: #162136;
+  --kartu-3: #1b2840;
+  --teks: #e7ecf6;
+  --teks-2: #b1bdd3;
+  --teks-3: #95a2bb;
+  --garis: #243149;
+  --garis-kuat: #3d4c69;
+  --topbar-latar: rgba(18, 27, 45, 0.92);
+  --tirai: rgba(0, 0, 0, 0.6);
+  --pekat: #e7ecf6;
+  --pekat-teks: #0b1220;
+  --sukses: #4ade9a;
+  --sukses-muda: #0f2a22;
+  --sukses-garis: #1d5a45;
+  --sukses-teks: #86efbd;
+  --peringatan: #fbbf24;
+  --peringatan-muda: #2e220b;
+  --peringatan-garis: #6b4f14;
+  --peringatan-teks: #fcd581;
+  --bahaya: #dc2626;
+  --bahaya-muda: #331517;
+  --bahaya-garis: #6e2a2d;
+  --bahaya-teks: #fca5a5;
+  --info: #7cb2ff;
+  --info-muda: #142545;
+  --info-garis: #2b4a80;
+  --info-teks: #a9cbff;
+  --abu-muda: #1d2840;
+  --bayang: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.25);
+  --bayang-besar: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--teks);
+  background: var(--latar);
+}
+
+h1, h2, h3, h4 {
+  margin: 0;
+  line-height: 1.25;
+  font-weight: 650;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--primer);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+img,
+svg {
+  display: block;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+/* =====================================================================
+   Tata letak aplikasi
+   ===================================================================== */
+
+/* Sebelum pengecekan login selesai: yang tampil hanya KERANGKA loading
+   (sidebar & topbar kosong + blok abu-abu). Isi halaman, menu, dan data
+   tetap tersembunyi sampai profil dari database terverifikasi
+   (layout.js menambahkan kelas "siap"). */
+body.app:not(.siap) .halaman-tengah,
+body.app:not(.siap) .kaki-halaman {
+  visibility: hidden;
+}
+
+body.app:not(.siap) .konten > * {
+  display: none;
+}
+
+body.app:not(.siap) .konten::before,
+body.app:not(.siap) .sidebar:empty::before {
+  content: "";
+  display: block;
+  animation: kerangka-denyut 1.4s ease-in-out infinite;
+}
+
+/* Judul, subjudul, baris kartu ringkasan, dan satu panel besar */
+body.app:not(.siap) .konten::before {
+  height: 460px;
+  background:
+    linear-gradient(var(--garis) 0 0) 0 0 / min(260px, 70%) 28px no-repeat,
+    linear-gradient(var(--garis) 0 0) 0 42px / min(180px, 50%) 14px no-repeat,
+    linear-gradient(var(--garis) 0 0) 0 88px / 100% 104px no-repeat,
+    linear-gradient(var(--garis) 0 0) 0 216px / 100% 244px no-repeat;
+}
+
+/* Beberapa baris menu samar di sidebar */
+body.app:not(.siap) .sidebar:empty::before {
+  margin: calc(var(--tinggi-topbar) + 24px) 20px 0;
+  height: 240px;
+  background: repeating-linear-gradient(
+    var(--sidebar-hover) 0 32px,
+    transparent 32px 48px
+  );
+}
+
+/* Kerangka kecil untuk bagian yang menyusul (kartu, baris tabel) */
+.kerangka {
+  display: block;
+  height: 14px;
+  border-radius: 6px;
+  background: var(--garis);
+  animation: kerangka-denyut 1.4s ease-in-out infinite;
+}
+
+@keyframes kerangka-denyut {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 40;
+  width: var(--lebar-sidebar);
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, var(--sidebar) 0%, var(--sidebar-2) 100%);
+  color: var(--sidebar-teks);
+  transition: transform 0.25s ease;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--tinggi-topbar);
+  padding: 0 20px;
+  border-bottom: 1px solid var(--sidebar-garis);
+}
+
+.logo-kotak {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--gradien);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+.sidebar-brand strong {
+  display: block;
+  color: #fff;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+}
+
+.sidebar-brand small {
+  display: block;
+  font-size: 12px;
+  color: var(--sidebar-judul);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 170px;
+}
+
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 12px 20px;
+}
+
+.nav-grup {
+  margin: 18px 12px 6px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sidebar-judul);
+}
+
+.nav-grup:first-child {
+  margin-top: 6px;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  margin: 2px 0;
+  border-radius: 10px;
+  color: var(--sidebar-teks);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.15s, color 0.15s;
+}
+
+.nav-link:hover {
+  background: var(--sidebar-hover);
+  color: #fff;
+  text-decoration: none;
+}
+
+.nav-link[aria-current="page"] {
+  background: var(--gradien);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+
+.nav-link svg {
+  flex: none;
+  opacity: 0.9;
+}
+
+.sidebar-kaki {
+  padding: 14px 20px;
+  border-top: 1px solid var(--sidebar-garis);
+  font-size: 12px;
+  color: var(--sidebar-judul);
+}
+
+.sidebar-overlay {
+  display: none;
+}
+
+.utama {
+  min-height: 100vh;
+  margin-left: var(--lebar-sidebar);
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- Topbar --- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: var(--tinggi-topbar);
+  padding: 0 28px;
+  background: var(--topbar-latar);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--garis);
+}
+
+.topbar-judul {
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tombol-menu {
+  display: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--garis);
+  border-radius: 10px;
+  background: var(--kartu);
+  color: var(--teks);
+  cursor: pointer;
+}
+
+.pengguna {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--gradien);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.pengguna-info {
+  line-height: 1.2;
+}
+
+.pengguna-info strong {
+  display: block;
+  font-size: 14px;
+  max-width: 160px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pengguna-info span {
+  font-size: 12px;
+  color: var(--teks-2);
+}
+
+/* --- Konten --- */
+/* Konten di tengah area kanan, lebar maksimal supaya baris teks & tabel
+   tidak terlalu panjang di monitor lebar */
+.konten {
+  flex: 1;
+  width: 100%;
+  max-width: var(--lebar-konten);
+  margin-inline: auto;
+  padding: 28px;
+}
+
+.kepala-halaman {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.kepala-halaman h1 {
+  font-size: 24px;
+}
+
+.kepala-halaman p {
+  margin-top: 4px;
+  color: var(--teks-2);
+}
+
+.kaki-halaman {
+  width: 100%;
+  max-width: var(--lebar-konten);
+  margin-inline: auto;
+  padding: 18px 28px;
+  font-size: 12px;
+  color: var(--teks-3);
+}
+
+/* =====================================================================
+   Responsif
+   ===================================================================== */
+@media (max-width: 960px) {
+  .sidebar {
+    transform: translateX(-100%);
+    box-shadow: var(--bayang-besar);
+  }
+
+  body.sidebar-terbuka .sidebar {
+    transform: translateX(0);
+  }
+
+  body.sidebar-terbuka .sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: var(--tirai);
+  }
+
+  body.sidebar-terbuka {
+    overflow: hidden;
+  }
+
+  .utama {
+    margin-left: 0;
+  }
+
+  .tombol-menu {
+    display: grid;
+  }
+
+  .topbar {
+    padding: 0 16px;
+    gap: 12px;
+  }
+
+  .konten {
+    padding: 20px 16px;
+  }
+
+  .kaki-halaman {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .pengguna-info {
+    display: none;
+  }
+
+  .kepala-halaman h1 {
+    font-size: 20px;
+  }
+
+  /* Judul halaman sudah ada di <h1> konten */
+  .topbar-judul {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

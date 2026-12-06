@@ -8,14 +8,15 @@ Dashboard untuk mengganti foto & teks di setiap posisi halaman (Peta Halaman) pa
 | SMP Al Falah Rumbia | `smp-alfalahrumbia/smp.alfalah` | `GH_TOKEN_SMP` |
 | SMK Al Falah Rumbia | `AlfalahRumbia/smk.alfalah` | `GH_TOKEN` |
 
-Admin cukup login **username + password**. Token GitHub disimpan rahasia di Cloudflare dan tidak pernah terlihat oleh admin.
+Admin cukup login **username + password**. Akun dikelola langsung dari dashboard (menu **Kelola Pengguna**), tidak perlu membuka Cloudflare. Token GitHub disimpan rahasia di Cloudflare dan tidak pernah terlihat oleh admin.
 
 ## Isi repo ini
 
 | File | Fungsi |
 |---|---|
-| `index.html` | Tampilan dashboard |
-| `worker.js` | Server kecil: login, cek hak akses, simpan foto ke GitHub |
+| `index.html`, `assets/` | Tampilan dashboard (gaya Arsip Digital, utama untuk HP) |
+| `worker.js` | Server kecil: login, akun pengguna, cek hak akses, simpan foto ke GitHub |
+| `dev/` | Alat uji lokal: `node dev/server-lokal.mjs` (dashboard di http://localhost:8787 tanpa Cloudflare/GitHub) dan `node dev/uji-akun.mjs` (uji aturan akun) |
 | `wrangler.jsonc` | Pengaturan deploy Cloudflare (termasuk ID KV riwayat login) |
 | `.assetsignore` | Supaya `worker.js` dkk. tidak ikut tampil sebagai file publik |
 
@@ -114,7 +115,9 @@ Yang dicatat: login berhasil, login gagal (username tidak terdaftar / password s
 
 ## Perawatan
 
-- **Tambah / hapus admin, ganti password:** edit secret `ADMINS`. Admin yang dihapus langsung tidak bisa memakai dashboard.
+- **Tambah pengguna, ubah peran/website, nonaktifkan, reset password:** menu **Kelola Pengguna** di dashboard (khusus Admin Utama). Pengguna baru mendapat password sementara yang wajib diganti saat pertama masuk.
+- **Ganti password sendiri:** menu **Ganti Password**.
+- **Secret `ADMINS` = kunci darurat.** Akun di `ADMINS` otomatis dipindah ke daftar pengguna saat login pertama. Bila semua Admin Utama lupa password, login dengan password yang tertulis di `ADMINS` tetap bisa dan memulihkan aksesnya. Simpan `ADMINS` cukup berisi satu akun Admin Utama dengan password panjang yang hanya diketahui pemilik.
 - **Keluarkan semua admin sekaligus:** ganti isi `SESSION_SECRET`.
 - **Token kedaluwarsa** (dashboard menampilkan "Token GitHub … tidak valid"): buat token baru seperti langkah 2/3, lalu ganti secret `GH_TOKEN` / `GH_TOKEN_SMP`.
 - **Website SMP pindah ke Cloudflare / pakai domain sendiri:** tidak perlu mengubah dashboard. Cukup ubah `url` SMP di bagian atas `worker.js` agar tombol "Lihat situs" benar.

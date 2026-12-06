@@ -74,7 +74,15 @@ async function route(req, env, url, ctx) {
   const sesi = await auth(req, env);
   if (p === '/api/me' && m === 'GET') return json(profil(sesi));
   if (p === '/api/logout' && m === 'POST') { const b = await req.json().catch(() => ({})); log({ u: sesi.u, a: b.otomatis ? 'keluar-otomatis' : 'keluar' }); return json({ ok: true }); }
+  if (p === '/api/password' && m === 'POST') return gantiPassword(req, env, sesi, log);
+  // password sementara wajib diganti dulu sebelum fitur lain bisa dipakai
+  if (sesi.wajibGanti) throw err(403, 'Ganti password sementara Anda terlebih dahulu.');
   if (p === '/api/riwayat' && m === 'GET') return getRiwayat(env, sesi, url);
+  if (p === '/api/pengguna' && m === 'GET') {
+    if (sesi.s !== '*') throw err(403, 'Hanya Admin Utama yang bisa mengelola pengguna.');
+    return json({ akun: await daftarPengguna(env), sites: Object.entries(SITES).map(([id, s]) => ({ id, nama: s.nama, singkat: s.singkat })) });
+  }
+  if (p === '/api/pengguna' && m === 'POST') return kelolaPengguna(req, env, sesi, log);
 
   const id = url.searchParams.get('site') || '';
   const site = SITES[id];
@@ -89,54 +97,196 @@ async function route(req, env, url, ctx) {
   throw err(404, 'Alamat API tidak ditemukan.');
 }
 
-/* ---------------- login & sesi ---------------- */
-function akunList(env) {
-  if (!env.ADMINS) throw err(500, 'Secret ADMINS belum diisi di Cloudflare.');
-  try {
-    const a = JSON.parse(env.ADMINS);
-    if (!Array.isArray(a)) throw 0;
-    return a;
-  } catch (e) {
-    throw err(500, 'Secret ADMINS bukan JSON yang valid. Periksa tanda kutip dan koma.');
-  }
+/* ---------------- akun pengguna ----------------
+   Akun disimpan di KV (binding RIWAYAT) dengan kunci "akun:<username>".
+   Password TIDAK disimpan; yang disimpan hash PBKDF2-SHA256 + salt acak.
+   Secret ADMINS sekarang hanya KUNCI DARURAT:
+     - akun di ADMINS yang belum ada di KV otomatis dipindah ke KV saat
+       pertama kali login (password-nya ikut di-hash);
+     - bila password KV lupa / akun terkunci, login dengan password di
+       ADMINS tetap bisa dan memulihkan akses akun itu.                     */
+const USER_RE = /^[a-z0-9][a-z0-9._-]{2,31}$/;
+const PBKDF2_ITER = 100000;   // batas maksimum PBKDF2 di Cloudflare Workers
+const PW_MIN = 8;
+
+function akunDarurat(env) {
+  if (!env.ADMINS) return [];
+  try { const a = JSON.parse(env.ADMINS); return Array.isArray(a) ? a : []; } catch (e) { return []; }
 }
 function secret(env) {
   if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 16) throw err(500, 'Secret SESSION_SECRET belum diisi (minimal 16 karakter).');
   return env.SESSION_SECRET;
 }
+function wajibKV(env) {
+  if (!env.RIWAYAT) throw err(500, 'Penyimpanan KV (binding RIWAYAT) belum terpasang. Lihat README langkah 9.');
+}
+const normSitus = s => s === '*' ? [] : Array.isArray(s) ? [...new Set(s.filter(x => SITES[x]))] : [];
+async function bacaAkun(env, user) {
+  if (!env.RIWAYAT || !USER_RE.test(user)) return null;
+  return env.RIWAYAT.get('akun:' + user, { type: 'json', cacheTtl: 60 });
+}
+async function tulisAkun(env, a) { await env.RIWAYAT.put('akun:' + a.user, JSON.stringify(a)); }
+async function buatHash(pass, saltB64) {
+  const salt = saltB64 ? Uint8Array.from(atob(saltB64), c => c.charCodeAt(0)) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', te.encode(pass), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: PBKDF2_ITER }, key, 256);
+  return { salt: btoa(String.fromCharCode(...salt)), hash: btoa(String.fromCharCode(...new Uint8Array(bits))), iter: PBKDF2_ITER };
+}
+async function cocokPw(pass, akun) {
+  if (!akun || !akun.hash || !akun.salt) { await buatHash(pass); return false; } // waktu proses tetap sama
+  const h = await buatHash(pass, akun.salt);
+  return samaRahasia(h.hash, akun.hash);
+}
+function passwordSementara() {
+  const abjad = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const r = crypto.getRandomValues(new Uint8Array(10));
+  const s = [...r].map(b => abjad[b % abjad.length]).join('');
+  return s.slice(0, 5) + '-' + s.slice(5);
+}
+function cekPasswordBaru(baru) {
+  if (typeof baru !== 'string' || baru.length < PW_MIN) throw err(400, `Password baru minimal ${PW_MIN} karakter.`);
+  if (baru.length > 200) throw err(400, 'Password terlalu panjang.');
+  if (!/[a-zA-Z]/.test(baru) || !/[0-9]/.test(baru)) throw err(400, 'Password baru harus berisi huruf dan angka.');
+}
+/* akun → data sesi yang dipakai seluruh kode di bawah (s = '*' atau daftar situs) */
+const keSesi = (a, exp) => ({ u: a.user, nama: a.nama || a.user, s: a.peran === 'utama' ? '*' : normSitus(a.situs), exp, wajibGanti: !!a.wajibGanti });
+const publik = a => ({ user: a.user, nama: a.nama || a.user, peran: a.peran, situs: a.peran === 'utama' ? [] : normSitus(a.situs), aktif: a.aktif !== false, wajibGanti: !!a.wajibGanti, dibuat: a.dibuat || null, loginTerakhir: a.loginTerakhir || null, perangkat: a.perangkat || '' });
+
 async function login(req, env, log) {
+  wajibKV(env);
   const body = await req.json().catch(() => ({}));
   const user = String(body.user || '').trim().toLowerCase();
   const pass = String(body.pass || '');
-  const akun = akunList(env).find(a => String(a.user || '').toLowerCase() === user);
-  const ok = akun ? await samaRahasia(pass, String(akun.pass || '')) : await samaRahasia(pass, 'x'.repeat(24));
-  if (!akun || !ok) {
-    log({ u: user.slice(0, 40) || '(kosong)', a: 'gagal', k: akun ? 'Password salah' : 'Username tidak terdaftar' });
+  const akun = await bacaAkun(env, user);
+  const darurat = akunDarurat(env).find(a => String(a.user || '').toLowerCase() === user);
+  let ok = akun ? await cocokPw(pass, akun) : false, lewatDarurat = false;
+  if (!ok && darurat && await samaRahasia(pass, String(darurat.pass || ''))) { ok = true; lewatDarurat = true; }
+  if (!akun && !darurat) await cocokPw(pass, null);
+  if (!ok) {
+    log({ u: user.slice(0, 40) || '(kosong)', a: 'gagal', k: akun || darurat ? 'Password salah' : 'Username tidak terdaftar' });
     await new Promise(r => setTimeout(r, 900)); // perlambat tebak-tebakan password
     throw err(401, 'Username atau password salah.');
   }
-  const situs = akun.situs === '*' ? '*' : (Array.isArray(akun.situs) ? akun.situs.filter(s => SITES[s]) : []);
-  const sesi = { u: akun.user, s: situs, exp: Date.now() + SESSION_JAM * 3600e3 };
-  const token = await tandatangan(sesi, secret(env));
-  log({ u: akun.user, a: 'login' });
-  return json({ token, ...profil(sesi), riwayat: !!env.RIWAYAT });
+  let a = akun;
+  if (!a) {
+    // pindahkan akun dari secret ADMINS ke KV (sekali saja)
+    a = { user, nama: String(darurat.nama || darurat.user || user).slice(0, 60), peran: darurat.situs === '*' ? 'utama' : 'operator', situs: normSitus(darurat.situs), aktif: true, wajibGanti: false, ver: 1, dibuat: Date.now(), ...await buatHash(pass) };
+  } else if (lewatDarurat) {
+    // kunci darurat: pulihkan akses akun ini sesuai isi ADMINS
+    a.aktif = true;
+    if (darurat.situs === '*') a.peran = 'utama'; else { a.peran = a.peran || 'operator'; a.situs = normSitus(darurat.situs); }
+  }
+  if (a.aktif === false) {
+    log({ u: user, a: 'gagal', k: 'Akun dinonaktifkan' });
+    throw err(403, 'Akun ini sudah dinonaktifkan. Hubungi Admin Utama.');
+  }
+  a.loginTerakhir = Date.now();
+  a.perangkat = ringkasUA(req.headers.get('User-Agent') || '');
+  a.ver = a.ver || 1;
+  await tulisAkun(env, a);
+  const exp = Date.now() + SESSION_JAM * 3600e3;
+  const token = await tandatangan({ u: a.user, v: a.ver, exp }, secret(env));
+  log({ u: a.user, a: 'login', k: !akun ? 'Akun dipindah dari ADMINS ke daftar pengguna' : lewatDarurat ? 'Lewat kunci darurat (ADMINS)' : '' });
+  return json({ token, ...profil(keSesi(a, exp)), riwayat: true });
 }
 function profil(sesi) {
   const sites = Object.entries(SITES)
     .filter(([id]) => boleh(sesi, id))
     .map(([id, s]) => ({ id, nama: s.nama, singkat: s.singkat, owner: s.owner, repo: s.repo, branch: s.branch, akar: s.akar, url: s.url, w1: s.w1, w2: s.w2 }));
-  return { user: sesi.u, utama: sesi.s === '*', exp: sesi.exp, sites };
+  return { user: sesi.u, nama: sesi.nama, utama: sesi.s === '*', exp: sesi.exp, wajibGanti: !!sesi.wajibGanti, sites };
 }
 const boleh = (sesi, id) => sesi.s === '*' || (Array.isArray(sesi.s) && sesi.s.includes(id));
 
 async function auth(req, env) {
+  wajibKV(env);
   const h = req.headers.get('Authorization') || '';
   const t = h.startsWith('Bearer ') ? h.slice(7) : '';
-  const sesi = t ? await periksa(t, secret(env)) : null;
-  if (!sesi || sesi.exp < Date.now()) throw err(401, 'Sesi berakhir. Silakan masuk lagi.');
-  // akun yang sudah dihapus dari ADMINS langsung tidak bisa dipakai
-  if (!akunList(env).some(a => String(a.user || '').toLowerCase() === String(sesi.u).toLowerCase())) throw err(401, 'Akun tidak aktif lagi.');
-  return sesi;
+  const tk = t ? await periksa(t, secret(env)) : null;
+  if (!tk || tk.exp < Date.now()) throw err(401, 'Sesi berakhir. Silakan masuk lagi.');
+  // data akun dibaca ulang setiap permintaan: peran/website yang diubah
+  // langsung berlaku, akun nonaktif / password di-reset langsung keluar
+  const a = await bacaAkun(env, String(tk.u || ''));
+  if (!a || a.aktif === false) throw err(401, 'Akun tidak aktif lagi.');
+  if ((a.ver || 1) !== tk.v) throw err(401, 'Password akun ini sudah diganti. Silakan masuk lagi.');
+  return { ...keSesi(a, tk.exp), akun: a };
+}
+
+/* ---------------- ganti password sendiri ---------------- */
+async function gantiPassword(req, env, sesi, log) {
+  const b = await req.json().catch(() => ({}));
+  const a = sesi.akun;
+  if (!await cocokPw(String(b.lama || ''), a)) throw err(400, 'Password lama salah.');
+  cekPasswordBaru(b.baru);
+  if (b.baru === b.lama) throw err(400, 'Password baru harus berbeda dari password lama.');
+  Object.assign(a, await buatHash(b.baru), { wajibGanti: false, ver: (a.ver || 1) + 1 });
+  await tulisAkun(env, a);
+  log({ u: a.user, a: 'ganti-password' });
+  const token = await tandatangan({ u: a.user, v: a.ver, exp: sesi.exp }, secret(env));
+  return json({ ok: true, token, ...profil(keSesi(a, sesi.exp)) });
+}
+
+/* ---------------- kelola pengguna (khusus Admin Utama) ---------------- */
+async function daftarPengguna(env) {
+  const out = [];
+  let cursor;
+  do {
+    const r = await env.RIWAYAT.list({ prefix: 'akun:', limit: 1000, cursor });
+    const isi = await Promise.all(r.keys.map(k => env.RIWAYAT.get(k.name, 'json')));
+    isi.filter(Boolean).forEach(a => out.push(publik(a)));
+    cursor = r.list_complete ? null : r.cursor;
+  } while (cursor);
+  return out.sort((x, y) => (y.peran === 'utama') - (x.peran === 'utama') || x.user.localeCompare(y.user));
+}
+async function kelolaPengguna(req, env, sesi, log) {
+  if (sesi.s !== '*') throw err(403, 'Hanya Admin Utama yang bisa mengelola pengguna.');
+  const b = await req.json().catch(() => ({}));
+  const aksi = b.aksi, user = String(b.user || '').trim().toLowerCase();
+  if (!USER_RE.test(user)) throw err(400, 'Username 3–32 karakter: huruf kecil, angka, titik, garis bawah, atau tanda minus. Diawali huruf/angka.');
+  const nama = teks(b.nama, 60) || user;
+  const peran = b.peran === 'utama' ? 'utama' : 'operator';
+  const situs = normSitus(b.situs);
+  const lama = await bacaAkun(env, user);
+  const diriSendiri = user === sesi.u;
+
+  if (aksi === 'tambah') {
+    if (lama) throw err(409, `Username "${user}" sudah dipakai.`);
+    if (peran === 'operator' && !situs.length) throw err(400, 'Pilih minimal satu website untuk Operator.');
+    const sementara = passwordSementara();
+    const a = { user, nama, peran, situs, aktif: true, wajibGanti: true, ver: 1, dibuat: Date.now(), dibuatOleh: sesi.u, ...await buatHash(sementara) };
+    await tulisAkun(env, a);
+    log({ u: sesi.u, a: 'pengguna', k: `Menambah akun ${user} (${peran === 'utama' ? 'Admin Utama' : 'Operator'})` });
+    return json({ ok: true, akun: publik(a), sementara });
+  }
+  if (!lama) throw err(404, `Akun "${user}" tidak ditemukan.`);
+
+  if (aksi === 'ubah') {
+    const aktif = b.aktif !== false;
+    if (diriSendiri && (!aktif || peran !== 'utama')) throw err(400, 'Anda tidak bisa menonaktifkan atau menurunkan peran akun Anda sendiri.');
+    if (peran === 'operator' && !situs.length) throw err(400, 'Pilih minimal satu website untuk Operator.');
+    if (lama.peran === 'utama' && (peran !== 'utama' || !aktif)) {
+      const utamaAktif = (await daftarPengguna(env)).filter(x => x.peran === 'utama' && x.aktif && x.user !== user);
+      if (!utamaAktif.length) throw err(400, 'Harus ada minimal satu Admin Utama yang aktif.');
+    }
+    const berubah = [];
+    if (lama.nama !== nama) berubah.push('nama');
+    if (lama.peran !== peran) berubah.push('peran');
+    if (JSON.stringify(normSitus(lama.situs)) !== JSON.stringify(situs)) berubah.push('website');
+    if ((lama.aktif !== false) !== aktif) berubah.push(aktif ? 'diaktifkan' : 'dinonaktifkan');
+    Object.assign(lama, { nama, peran, situs, aktif });
+    if (!aktif) lama.ver = (lama.ver || 1) + 1; // keluarkan dari semua perangkat
+    await tulisAkun(env, lama);
+    if (berubah.length) log({ u: sesi.u, a: 'pengguna', k: `Mengubah akun ${user}: ${berubah.join(', ')}` });
+    return json({ ok: true, akun: publik(lama) });
+  }
+  if (aksi === 'reset') {
+    if (diriSendiri) throw err(400, 'Untuk akun sendiri, pakai menu Ganti Password.');
+    const sementara = passwordSementara();
+    Object.assign(lama, await buatHash(sementara), { wajibGanti: true, ver: (lama.ver || 1) + 1 });
+    await tulisAkun(env, lama);
+    log({ u: sesi.u, a: 'pengguna', k: `Reset password akun ${user}` });
+    return json({ ok: true, akun: publik(lama), sementara });
+  }
+  throw err(400, 'Aksi tidak dikenal.');
 }
 
 const te = new TextEncoder();
