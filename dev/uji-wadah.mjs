@@ -1,0 +1,112 @@
+// Uji otomatis tambah / hapus / geser foto (data-af-wadah) memakai index.html
+// asli ketiga website di folder lokal. Tidak ada yang ditulis ke GitHub.
+//   node dev/uji-wadah.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const AKAR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DOK = path.resolve(AKAR, '..');
+const REPO = {
+  'AlfalahRumbia/alfalah.website': [path.join(DOK, 'Website', 'alfalah.website-v2'), path.join(DOK, 'Website', 'alfalah.website')].find(p => fs.existsSync(p)),
+  'smp-alfalahrumbia/smp.alfalah': path.join(DOK, 'smp.alfalah'),
+  'AlfalahRumbia/smk.alfalah': path.join(DOK, 'smk.alfalah'),
+};
+let pohonTerakhir = null;
+globalThis.fetch = async (input, init = {}) => {
+  const url = new URL(typeof input === 'string' ? input : input.url);
+  const m = url.pathname.match(/^\/repos\/([^/]+)\/([^/]+)(\/.*)?$/);
+  const repo = m && REPO[m[1] + '/' + m[2]];
+  const j = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json' } });
+  if (!repo) return j({ message: 'Not Found' }, 404);
+  const sisa = m[3] || '', metode = init.method || 'GET';
+  if (!sisa) return j({ permissions: { push: true } });
+  if (sisa.startsWith('/git/ref/')) return j({ object: { sha: 'a'.repeat(40) } });
+  if (sisa.startsWith('/git/commits/') && metode === 'GET') return j({ sha: 'a'.repeat(40), tree: { sha: 'b'.repeat(40) } });
+  if (sisa.startsWith('/contents/')) return new Response(fs.readFileSync(path.join(repo, decodeURIComponent(sisa.slice(10).split('?')[0])), 'utf8'));
+  if (sisa === '/git/trees' && metode === 'POST') pohonTerakhir = JSON.parse(init.body);
+  return j({ sha: 'c'.repeat(40), object: { sha: 'c'.repeat(40) } }, 201);
+};
+
+const worker = (await import(pathToFileURL(path.join(AKAR, 'worker.js')).href)).default;
+const kv = new Map();
+const env = {
+  RIWAYAT: {
+    async get(k, o) { const v = kv.get(k); if (!v) return null; return (o === 'json' || (o && o.type === 'json')) ? JSON.parse(v.value) : v.value; },
+    async put(k, value, o = {}) { kv.set(k, { value, metadata: o.metadata }); },
+    async list({ prefix = '' } = {}) { return { keys: [...kv.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name, metadata: kv.get(name).metadata })), list_complete: true }; }
+  },
+  SESSION_SECRET: 'rahasia-uji-0123456789abcdef', GH_TOKEN: 'x', GH_TOKEN_SMP: 'x',
+  ADMINS: JSON.stringify([{ user: 'kepala', pass: 'Darurat123', situs: '*' }])
+};
+async function api(p, body, token) {
+  const h = { 'Content-Type': 'application/json' }; if (token) h.Authorization = 'Bearer ' + token;
+  const r = await worker.fetch(new Request('http://x/api/' + p, { method: body ? 'POST' : 'GET', headers: h, body: body ? JSON.stringify(body) : undefined }), env, { waitUntil() { } });
+  return { status: r.status, j: await r.json() };
+}
+let gagal = 0, lulus = 0;
+const cek = (nama, kondisi, info = '') => { if (kondisi) lulus++; else { gagal++; console.log('GAGAL:', nama, info); } };
+
+/* isi wadah: daftar id data-af anak langsung, dibaca dengan DOM sederhana (regex per tag pembuka) */
+function idsWadah(html, nama) {
+  const a = html.indexOf(`data-af-wadah="${nama}"`); if (a < 0) return null;
+  const buka = html.lastIndexOf('<', a), tag = html.slice(buka + 1).match(/^[a-z0-9]+/i)[0];
+  // cari penutup yang seimbang
+  const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, 'gi'); re.lastIndex = buka; let d = 0, akhir = -1, x;
+  while ((x = re.exec(html))) { d += x[1] ? -1 : 1; if (!d) { akhir = x.index; break; } }
+  return [...html.slice(buka, akhir).matchAll(/\sdata-af="([^"]+)"/g)].map(m => m[1]);
+}
+const sha = 'd'.repeat(40);
+const foto = (bag, n) => ({ path: `foto/${bag}/2026-12-06-uji-${n}.webp`, sha });
+
+const token = (await api('login', { user: 'kepala', pass: 'Darurat123' })).j.token;
+cek('login', !!token);
+
+for (const situs of ['smk', 'smp', 'pesantren']) {
+  const pg = await api('page?site=' + situs, undefined, token);
+  cek(situs + ': baca halaman', pg.status === 200, JSON.stringify(pg.j).slice(0, 200));
+  const html = pg.j.html;
+  const wadah = [...html.matchAll(/data-af-wadah="([^"]+)"/g)].map(m => m[1]);
+  cek(situs + ': ada wadah', wadah.length >= 2, wadah.join());
+
+  for (const w of wadah) {
+    const asli = idsWadah(html, w);
+    cek(`${situs}/${w}: wadah berisi foto`, asli && asli.length >= 2, String(asli));
+    const pre = asli[0].replace(/-\d+$/, ''), idB = pre + '-99';
+    // tambah 1 di depan, hapus yang kedua, balik sisanya
+    const ids = [idB, asli[0], ...asli.slice(2).reverse()];
+    const f = foto(w, 1);
+    const r = await api('simpan?site=' + situs, {
+      message: 'uji', files: [f], susunan: [{ wadah: w, ids }],
+      // seperti dashboard: hanya kolom teks yang ada di pola (foto terakhir)
+      edits: [Object.assign({ id: idB, foto: f.path }, ...[['t', 'judul', 'Judul Baru Uji'], ['k', 'k', 'Ket uji'], ['k2', 'k2', 'Ket2 uji']]
+        .filter(([a]) => html.includes(`data-af-${a}="${asli[asli.length - 1]}"`)).map(([, k, v]) => ({ [k]: v })))]
+    }, token);
+    cek(`${situs}/${w}: simpan berhasil`, r.status === 200, JSON.stringify(r.j).slice(0, 300));
+    if (r.status !== 200) continue;
+    const h = r.j.html;
+    cek(`${situs}/${w}: urutan baru benar`, JSON.stringify(idsWadah(h, w)) === JSON.stringify(ids), idsWadah(h, w) + ' vs ' + ids);
+    cek(`${situs}/${w}: foto baru terpasang`, new RegExp(`data-af="${idB}"[^>]*${f.path.replace(/\./g, '\\.')}|${f.path.replace(/\./g, '\\.')}[^>]*data-af="${idB}"`).test(h));
+    if (/data-af-t="/.test(html.slice(html.indexOf(`data-af-wadah="${w}"`)))) cek(`${situs}/${w}: judul baru`, h.includes(`data-af-t="${idB}">Judul Baru Uji<`) || !html.includes(`data-af-t="${asli[0]}"`));
+    cek(`${situs}/${w}: posisi yang dihapus hilang`, !h.includes(`data-af="${asli[1]}"`));
+    cek(`${situs}/${w}: id lama tidak tersalin ganda`, (h.match(new RegExp(`data-af="${asli[asli.length - 1]}"`, 'g')) || []).length === 1);
+    cek(`${situs}/${w}: bagian lain utuh`, h.length > html.length * 0.9 && h.includes('</html>'));
+    cek(`${situs}/${w}: index.html dikirim`, pohonTerakhir && pohonTerakhir.tree.some(t => t.path.endsWith('index.html')));
+
+    // penolakan
+    const tolak = async (nama, body, kode) => { const x = await api('simpan?site=' + situs, Object.assign({ message: 'uji', edits: [], files: [] }, body), token); cek(`${situs}/${w}: tolak ${nama}`, x.status === kode, x.status + ' ' + JSON.stringify(x.j)); };
+    await tolak('foto baru tanpa foto', { susunan: [{ wadah: w, ids: [...asli, idB] }] }, 400);
+    await tolak('ganda', { susunan: [{ wadah: w, ids: [asli[0], asli[0]] }] }, 400);
+    await tolak('melebihi batas', { susunan: [{ wadah: w, ids: [...asli, ...Array.from({ length: 70 }, (_, i) => pre + '-x' + i)] }] }, 400);
+    await tolak('kosong semua', { susunan: [{ wadah: w, ids: [] }] }, 400);
+    const lain = wadah.find(x => x !== w), idLain = idsWadah(html, lain)[0];
+    await tolak('id yang dipakai bagian lain', { files: [f], susunan: [{ wadah: w, ids: [...asli, idLain] }], edits: [{ id: idLain, foto: f.path }] }, 400);
+    await tolak('wadah tidak ada', { susunan: [{ wadah: 'tidak-ada', ids: ['a-1'] }] }, 409);
+  }
+  // hanya mengubah urutan (tanpa edit)
+  const w0 = wadah[0], a0 = idsWadah(html, w0);
+  const r2 = await api('simpan?site=' + situs, { message: 'uji', susunan: [{ wadah: w0, ids: [...a0].reverse() }] }, token);
+  cek(`${situs}: hanya geser`, r2.status === 200 && JSON.stringify(idsWadah(r2.j.html, w0)) === JSON.stringify([...a0].reverse()), JSON.stringify(r2.j).slice(0, 200));
+}
+console.log(`\n${lulus} lulus, ${gagal} gagal`);
+process.exit(gagal ? 1 : 0);

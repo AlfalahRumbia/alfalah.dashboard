@@ -14,8 +14,8 @@ const IDLE_MIN = 30;
 
 const S = {
   sesi: null, sites: [], ukuran: { kualitas: 0.82, lebarGaleri: 1600, lebarBanner: 1920 },
-  si: 0, tab: 'beranda', loadedId: null, pengguna: null, html: null, peta: null, repo: null, files: null, loadErr: null,
-  pending: new Map(), localPrev: new Map(), selFile: new Set(), lastAct: Date.now(), ver: Date.now()
+  si: 0, tab: 'beranda', loadedId: null, pengguna: null, html: null, peta: null, repo: null, loadErr: null,
+  pending: new Map(), susunan: new Map(), baru: new Map(), localPrev: new Map(), lastAct: Date.now(), ver: Date.now()
 };
 
 /* ---------------- utilitas ---------------- */
@@ -106,18 +106,21 @@ function bacaPeta(html) {
       };
       sec.slots.push(slot); semuaSlot.set(id, slot);
     });
+    /* Wadah: foto di bagian ini boleh ditambah / dihapus / digeser.
+       Syarat: semua foto bagian ada di dalam wadah (anak langsung). */
+    const w = el.hasAttribute('data-af-wadah') ? el : el.querySelector('[data-af-wadah]');
+    if (w && sec.slots.length) {
+      const anak = [...w.children].map(c => c.matches('[data-af]') ? c : c.querySelector('[data-af]')).filter(Boolean).map(c => c.getAttribute('data-af'));
+      const cocok = anak.length === sec.slots.length && sec.slots.every((s, i) => s.id === anak[i]);
+      const maks = Math.min(60, parseInt(w.getAttribute('data-af-maks'), 10) || 12);
+      const min = Math.max(1, parseInt(w.getAttribute('data-af-min'), 10) || 1);
+      if (cocok) sec.wadah = { nama: w.getAttribute('data-af-wadah'), maks, min };
+    }
     items.push(sec);
   });
   return { items, slots: semuaSlot, bagian: items.filter(i => i.jenis === 'bagian') };
 }
 function bgDari(el) { const st = el.getAttribute('style') || ''; const m = st.match(/--img\s*:\s*url\(\s*(['"]?)([^'")]+)\1\s*\)/); return m ? m[2] : null; }
-function semuaSrc(html) {
-  const doc = new DOMParser().parseFromString(html, 'text/html'), set = new Set();
-  $$('img[src]', doc).forEach(i => { const p = srcKePath(i.getAttribute('src')); if (p) set.add(p); });
-  $$('[style]', doc).forEach(e => { const b = bgDari(e); const p = b && srcKePath(b); if (p) set.add(p); });
-  $$('link[href]', doc).forEach(l => { const p = srcKePath(l.getAttribute('href')); if (p) set.add(p); });
-  return set;
-}
 
 /* ---------------- olah gambar ---------------- */
 async function decodeImg(file) {
@@ -204,14 +207,14 @@ function masuk() {
 }
 function keluar(msg, catat) {
   if (catat && S.sesi) { try { fetch('/api/logout', { method: 'POST', keepalive: true, headers: { 'Authorization': 'Bearer ' + S.sesi.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ otomatis: catat === 'otomatis' }) }); } catch (e) { } }
-  S.sesi = null; S.riwayat = null; S.pengguna = null; S.html = null; S.peta = null; S.files = null; S.loadedId = null; S.pending.clear();
+  S.sesi = null; S.riwayat = null; S.pengguna = null; S.html = null; S.peta = null; S.loadedId = null; resetPerubahan();
   try { localStorage.removeItem(KEY_SESI); } catch (e) { }
   $('#modalRoot').innerHTML = ''; busy(false); renderPending(); show('scrLogin');
   $('#lgErr').textContent = msg || '';
   setTimeout(() => $('#lgUser').value ? $('#lgPw').focus() : $('#lgUser').focus(), 50);
 }
-const adaPending = () => S.pending.size > 0;
-const konfirmasiBuang = aksi => !adaPending() || confirm(`Ada ${S.pending.size} perubahan yang belum diterbitkan. ${aksi} akan membuangnya. Lanjutkan?`);
+const adaPending = () => jumlahPerubahan() > 0;
+const konfirmasiBuang = aksi => !adaPending() || confirm(`Ada ${jumlahPerubahan()} perubahan yang belum diterbitkan. ${aksi} akan membuangnya. Lanjutkan?`);
 ['click', 'keydown', 'pointermove', 'touchstart'].forEach(ev => addEventListener(ev, () => S.lastAct = Date.now(), { passive: true }));
 setInterval(() => {
   if (!S.sesi) return;
@@ -250,13 +253,13 @@ const HALAMAN = {
   password: { judul: 'Ganti Password' },
   bantuan: { judul: 'Bantuan' }
 };
-const diSitus = () => S.tab === 'peta' || S.tab === 'file';
+const diSitus = () => S.tab === 'peta';
 const kunciAktif = () => diSitus() ? 'situs/' + site().id : S.tab;
 
 function renderNav() {
   const grup = [
     ['Utama', [{ id: 'beranda', label: 'Beranda', ikon: 'rumah' }]],
-    ['Website', S.sites.map(s => ({ id: 'situs/' + s.id, label: s.nama, warna: s.w1, angka: S.loadedId === s.id ? S.pending.size : 0 }))],
+    ['Website', S.sites.map(s => ({ id: 'situs/' + s.id, label: s.nama, warna: s.w1, angka: S.loadedId === s.id ? jumlahPerubahan() : 0 }))],
     ['Aktivitas', [{ id: 'riwayat', label: 'Riwayat Aktivitas', ikon: 'riwayat' }]],
     ['Administrasi', [S.sesi.utama && { id: 'pengguna', label: 'Kelola Pengguna', ikon: 'users' }, { id: 'pengaturan', label: 'Pengaturan', ikon: 'atur' }].filter(Boolean)],
     ['Akun', [{ id: 'password', label: 'Ganti Password', ikon: 'kunci' }, { id: 'bantuan', label: 'Bantuan', ikon: 'bantuan' }]]
@@ -305,9 +308,9 @@ function route() {
   if (a === 'situs') {
     const i = S.sites.findIndex(s => s.id === b);
     if (i < 0) return history.replaceState(null, '', '#beranda'), route();
-    const tab = c === 'file' ? 'file' : 'peta';
+    const tab = 'peta';
     if (S.loadedId && S.sites[i].id !== S.loadedId && !konfirmasiBuang('Pindah website')) {
-      history.replaceState(null, '', '#situs/' + S.loadedId + '/' + (S.tab === 'file' ? 'file' : 'peta')); return;
+      history.replaceState(null, '', '#situs/' + S.loadedId); return;
     }
     S.si = i; S.tab = tab;
     try { localStorage.setItem('afdash_site', site().id); } catch (e) { }
@@ -324,7 +327,7 @@ addEventListener('hashchange', route);
 
 async function loadSite() {
   const s = site();
-  S.html = null; S.peta = null; S.files = null; S.repo = null; S.loadErr = null; S.loadedId = s.id; S.pending.clear(); S.selFile.clear(); renderPending();
+  S.html = null; S.peta = null; S.repo = null; S.loadErr = null; S.loadedId = s.id; resetPerubahan(); renderPending();
   renderHead(); $('#view').innerHTML = '<div class="loading"><div class="spin"></div>Membaca halaman website…</div>';
   try { const r = await api('page?' + qs()); if (s !== site()) return; setHtml(r.html); S.repo = r.repo; }
   catch (e) { if (s !== site() || e.status === 401) return; S.loadErr = e.message; }
@@ -336,7 +339,6 @@ const IKON_ULANG = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="cu
 function salam() { const j = new Date().getHours(); return j < 11 ? 'Selamat pagi' : j < 15 ? 'Selamat siang' : j < 18 ? 'Selamat sore' : 'Selamat malam'; }
 function renderHead() {
   const s = site(), m = $('#siteMeta'), act = $('#headAct');
-  $('#subTabs').classList.toggle('hidden', !diSitus());
   let judul;
   if (diSitus() && s) {
     judul = s.nama;
@@ -350,8 +352,6 @@ function renderHead() {
     act.innerHTML = (s.url ? `<a class="btn sm" href="${esc(s.url)}" target="_blank" rel="noopener" title="Buka website" aria-label="Buka website">${IKON_BUKA}<span>Buka website</span></a>` : '') +
       `<button class="btn sm" id="btnReload" title="Muat ulang" aria-label="Muat ulang">${IKON_ULANG}<span>Muat ulang</span></button>`;
     $('#btnReload').onclick = () => { if (!konfirmasiBuang('Muat ulang')) return; S.ver = Date.now(); loadSite(); };
-    $$('#subTabs button').forEach(t => { t.classList.toggle('on', t.dataset.tab === S.tab); t.onclick = () => { location.hash = 'situs/' + site().id + (t.dataset.tab === 'file' ? '/file' : ''); }; });
-    $('#nPos').textContent = S.peta ? S.peta.slots.size : '–';
   } else {
     judul = HALAMAN[S.tab].judul; act.innerHTML = '';
     const ket = {
@@ -382,7 +382,6 @@ function render() {
   if (S.tab === 'bantuan') return renderBantuan(v);
   if (S.loadErr) { v.innerHTML = emptyBox(ICON.warn, 'Website tidak bisa dibaca', esc(S.loadErr), '<button class="btn" id="goRetry">Coba lagi</button>'); $('#goRetry').onclick = loadSite; return; }
   if (!S.peta) return;
-  if (S.tab === 'file') return renderFile(v);
   renderPeta(v);
 }
 const emptyBox = (ico, t, p, actions = '') => `<div class="empty"><div class="ico">${ico}</div><h3>${t}</h3><p>${p}</p>${actions}</div>`;
@@ -407,20 +406,58 @@ function lightbox(src, cap) {
 }
 
 /* ---------- PETA HALAMAN ---------- */
+/* Perubahan yang belum terbit:
+   S.pending  : id → { foto, judul, k, k2 }       (ganti foto/teks, juga foto baru)
+   S.susunan  : nama bagian → [id, …]             (urutan baru: tambah / hapus / geser)
+   S.baru     : id → slot                          (foto yang ditambahkan)             */
+function resetPerubahan() { S.pending.clear(); S.susunan.clear(); S.baru.clear(); }
+function slotUrut(sec) {
+  const ids = S.susunan.get(sec.nama);
+  return ids ? ids.map(id => S.peta.slots.get(id) || S.baru.get(id)).filter(Boolean) : sec.slots;
+}
+function rapikanSusunan(sec) {
+  const ids = S.susunan.get(sec.nama);
+  if (ids && ids.join('|') === sec.slots.map(s => s.id).join('|')) S.susunan.delete(sec.nama);
+}
+function hitungSusunan() {
+  let hapus = 0, geser = 0;
+  if (!S.peta) return { hapus, geser };
+  S.susunan.forEach((ids, nama) => {
+    const sec = S.peta.bagian.find(b => b.nama === nama); if (!sec) return;
+    const asli = sec.slots.map(s => s.id);
+    hapus += asli.filter(id => !ids.includes(id)).length;
+    if (ids.filter(id => asli.includes(id)).join('|') !== asli.filter(id => ids.includes(id)).join('|')) geser++;
+  });
+  return { hapus, geser };
+}
+function jumlahPerubahan() { const h = hitungSusunan(); return S.pending.size + h.hapus + h.geser; }
 function nilaiSlot(slot) {
   const p = S.pending.get(slot.id) || {};
-  return { src: p.foto ? p.foto.url : p.pakai ? imgUrl(p.pakai) : p.kosong ? null : imgUrl(slot.src), judul: p.judul ?? slot.judul, k: p.k ?? slot.k, k2: p.k2 ?? slot.k2, diubah: !!S.pending.get(slot.id) };
+  return { src: p.foto ? p.foto.url : imgUrl(slot.src), judul: p.judul ?? slot.judul, k: p.k ?? slot.k, k2: p.k2 ?? slot.k2, diubah: !!S.pending.get(slot.id), baru: !!slot.baru };
+}
+function idBaru(sec) {
+  const contoh = sec.slots[sec.slots.length - 1].id, pre = contoh.replace(/-?\d+$/, '') || 'foto';
+  const semua = new Set([...S.peta.slots.keys(), ...S.baru.keys()]);
+  const re = new RegExp('^' + pre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '-(\\d+)$');
+  let n = 1; semua.forEach(id => { const m = id.match(re); if (m) n = Math.max(n, +m[1] + 1); });
+  while (semua.has(pre + '-' + n) || S.html.includes(`"${pre}-${n}"`)) n++;
+  return pre + '-' + n;
+}
+function tambahFoto(sec) {
+  if (slotUrut(sec).length >= sec.wadah.maks) return toast(`Bagian ini maksimal berisi ${sec.wadah.maks} foto.`, 'bad');
+  const pola = sec.slots[sec.slots.length - 1];
+  editSlot({ id: idBaru(sec), sec, jenisFoto: pola.jenisFoto, src: null, judul: pola.judul != null ? '' : null, k: pola.k != null ? '' : null, k2: pola.k2 != null ? '' : null, baru: true });
 }
 function renderPeta(v) {
   const P = S.peta;
   if (!P.bagian.length) {
     v.innerHTML = emptyBox(ICON.warn, 'Posisi foto belum ditandai di website ini',
-      `File <code class="i">index.html</code> di repo <b>${esc(site().repo)}</b> belum memakai tanda <code class="i">data-af-bagian</code> / <code class="i">data-af</code>. Pasang <code class="i">index.html</code> versi bertanda yang sudah disiapkan, lalu klik Muat ulang.`);
+      `File <code class="i">index.html</code> di repo <b>${esc(site().repo)}</b> belum memakai tanda <code class="i">data-af-bagian</code> / <code class="i">data-af</code>.`);
     return;
   }
   let no = 0;
   v.innerHTML = `
-<p class="pm-intro">Urutan sama seperti halaman website. Ketuk foto untuk menggantinya, lalu tekan <b>Terbitkan</b>.</p>
+<p class="pm-intro">Urutan sama seperti halaman website. Ketuk foto untuk mengganti, menggeser, atau menghapusnya. Tekan <b>+ Tambah foto</b> untuk menambah. Setelah selesai, tekan <b>Terbitkan</b>.</p>
 <div class="pm">${P.items.map(it => {
     if (it.jenis === 'kunci') return `
     <div class="pm-lock">
@@ -429,147 +466,199 @@ function renderPeta(v) {
       <span class="badge">${ICON.lock}Terkunci</span>
     </div>`;
     no++;
-    const nPend = it.slots.filter(s => S.pending.has(s.id)).length;
+    const urut = slotUrut(it), W = it.wadah;
+    const nUbah = urut.filter(s => S.pending.has(s.id)).length + (S.susunan.has(it.nama) ? 1 : 0);
     return `
     <section class="pm-sec" data-bagian="${esc(it.nama)}">
       <div class="pm-head">
         <span class="pm-no">${no}</span>
-        <div class="grow"><h3>${esc(it.nama)}</h3><small>${it.slots.length} foto${it.slots.some(s => s.judul != null) ? ' · foto &amp; teks bisa diganti' : ' · foto bisa diganti'}</small></div>
-        ${nPend ? `<span class="badge warn">${nPend} diubah</span>` : ''}
+        <div class="grow"><h3>${esc(it.nama)}</h3><small>${urut.length} foto${W ? ` · maks. ${W.maks}` : ''}${it.slots.some(s => s.judul != null) ? ' · foto &amp; teks bisa diganti' : ''}</small></div>
+        ${nUbah ? '<span class="badge warn">Diubah</span>' : ''}
         <button class="btn sm" data-prev="${esc(it.nama)}" title="Lihat di website" aria-label="Lihat di website">${ICON.eye}<span>Lihat di website</span></button>
       </div>
       ${it.catatan ? `<p class="pm-note">${esc(it.catatan)}</p>` : ''}
-      <div class="pm-grid ${it.slots.length === 1 ? 'one' : ''}">${it.slots.map((s, i) => {
+      <div class="pm-grid ${urut.length === 1 && !W ? 'one' : ''}">${urut.map((s, i) => {
       const n = nilaiSlot(s);
       return `
         <button class="slot ${n.diubah ? 'chg' : ''}" data-slot="${esc(s.id)}" title="Ganti foto / teks">
           <div class="slot-th" style="aspect-ratio:${esc(it.rasio)}">
             ${n.src ? `<img src="${esc(n.src)}" alt="" loading="lazy">` : `<div class="slot-empty">${ICON.img}<span>Belum ada foto</span></div>`}
             <span class="slot-no">${i + 1}</span>
-            ${n.diubah ? '<span class="slot-flag">Diubah</span>' : ''}
-            <span class="slot-hover">${ICON.edit}Ganti</span>
+            ${n.baru ? '<span class="slot-flag baru">Baru</span>' : n.diubah ? '<span class="slot-flag">Diubah</span>' : ''}
+            <span class="slot-hover">${ICON.edit}Ubah</span>
           </div>
           ${(n.judul != null || n.k != null || n.k2 != null) ? `<div class="slot-tx">
-            ${n.judul != null ? `<b>${esc(n.judul) || '<i class="muted">(kosong)</i>'}</b>` : ''}
+            ${n.judul != null ? `<b>${esc(n.judul) || '<i class="muted">(tanpa judul)</i>'}</b>` : ''}
             ${(n.k != null || n.k2 != null) ? `<small>${esc([n.k, n.k2].filter(x => x != null && x !== '').join(' '))}</small>` : ''}
           </div>` : ''}
         </button>`;
-    }).join('')}</div>
+    }).join('')}${W && urut.length < W.maks ? `
+        <button class="slot slot-tambah" data-tambah="${esc(it.nama)}" title="Tambah foto">
+          <div class="slot-th" style="aspect-ratio:${esc(it.rasio)}"><div class="slot-empty">${ikon('tambah', 28)}<span>Tambah foto</span></div></div>
+        </button>` : ''}</div>
     </section>`;
   }).join('')}</div>`;
-  $$('[data-slot]', v).forEach(b => b.onclick = () => editSlot(S.peta.slots.get(b.dataset.slot)));
+  $$('[data-slot]', v).forEach(b => b.onclick = () => editSlot(S.peta.slots.get(b.dataset.slot) || S.baru.get(b.dataset.slot)));
+  $$('[data-tambah]', v).forEach(b => b.onclick = () => tambahFoto(S.peta.bagian.find(x => x.nama === b.dataset.tambah)));
   $$('[data-prev]', v).forEach(b => b.onclick = () => pratinjau(b.dataset.prev));
 }
+function setelahUbah(pesan) { closeModal(); renderNav(); render(); if (pesan) toast(pesan, '', 2600); }
 
-/* ---------- UBAH SATU POSISI ---------- */
+/* ---------- UBAH / TAMBAH SATU FOTO ---------- */
 function editSlot(slot) {
-  const sec = slot.sec, old = S.pending.get(slot.id) || {};
-  const draft = { foto: old.foto || null, pakai: old.pakai || null, kosong: !!old.kosong, judul: old.judul ?? slot.judul, k: old.k ?? slot.k, k2: old.k2 ?? slot.k2 };
+  const sec = slot.sec, old = S.pending.get(slot.id) || {}, W = sec.wadah;
+  const urut = slotUrut(sec).map(s => s.id), tersimpan = urut.includes(slot.id);
+  const draft = { foto: old.foto || null, judul: old.judul ?? slot.judul, k: old.k ?? slot.k, k2: old.k2 ?? slot.k2 };
   const isHero = /beranda|hero|banner/i.test(sec.nama + ' ' + sec.anchor);
-  const nomor = sec.slots.indexOf(slot) + 1;
+  const pos = tersimpan ? urut.indexOf(slot.id) : urut.length;
+  const total = tersimpan ? urut.length : urut.length + 1;
+  const tambahBaru = slot.baru && !tersimpan;
   const m = openModal(`
-<div class="modal-h"><div class="grow"><small class="muted">${esc(sec.nama)} · posisi ${nomor} dari ${sec.slots.length}</small><h2>${esc(slot.judul || 'Ganti foto')}</h2></div><button class="btn sm ghost" data-close>${ICON.x}</button></div>
+<div class="modal-h"><div class="grow"><small class="muted">${esc(sec.nama)} · foto ${pos + 1} dari ${total}</small><h2>${tambahBaru ? 'Tambah foto' : esc(nilaiSlot(slot).judul || 'Ganti foto')}</h2></div><button class="btn sm ghost" data-close aria-label="Tutup">${ICON.x}</button></div>
 <div class="modal-b">
   <div class="ba">
-    <figure><figcaption>Sekarang</figcaption><div class="ba-th" style="aspect-ratio:${esc(sec.rasio)}">${slot.src ? `<img src="${esc(imgUrl(slot.src))}" alt="">` : `<div class="slot-empty">${ICON.img}<span>Belum ada foto</span></div>`}</div></figure>
-    <div class="ba-arrow">${ICON.arrow}</div>
-    <figure><figcaption>Sesudah</figcaption><div class="ba-th" id="baNew" style="aspect-ratio:${esc(sec.rasio)}"></div><div class="sz" id="baSz"></div></figure>
+    ${tambahBaru ? '' : `<figure><figcaption>Sekarang</figcaption><div class="ba-th" style="aspect-ratio:${esc(sec.rasio)}">${slot.src ? `<img src="${esc(imgUrl(slot.src))}" alt="">` : `<div class="slot-empty">${ICON.img}<span>Belum ada foto</span></div>`}</div></figure>
+    <div class="ba-arrow">${ICON.arrow}</div>`}
+    <figure><figcaption>${tambahBaru ? 'Foto baru' : 'Sesudah'}</figcaption><div class="ba-th" id="baNew" style="aspect-ratio:${esc(sec.rasio)}"></div><div class="sz" id="baSz"></div></figure>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px">
-    <button class="btn" id="pick">${ICON.img}Unggah foto baru</button>
-    <button class="btn" id="repo">${ICON.img}Pakai foto dari repo</button>
-    ${slot.src ? `<button class="btn danger" id="empty">${ICON.trash}Kosongkan foto</button>` : ''}
+    <button class="btn primary" id="pick">${ICON.img}${tambahBaru ? 'Pilih foto dari HP' : 'Ganti dengan foto baru'}</button>
     <button class="btn ghost hidden" id="unpick">Batalkan, pakai foto sekarang</button>
   </div>
-  ${slot.judul != null ? `<div class="field"><label class="f">${esc(sec.label.t)}</label><input class="in" id="fT" maxlength="150" value="${esc(draft.judul)}"></div>` : ''}
+  ${slot.judul != null ? `<div class="field"><label class="f" for="fT">${esc(sec.label.t)}</label><input class="in" id="fT" maxlength="150" value="${esc(draft.judul)}"></div>` : ''}
   ${(slot.k != null || slot.k2 != null) ? `<div class="row">
-    ${slot.k != null ? `<div class="field"><label class="f">${esc(sec.label.k)}</label><input class="in" id="fK" maxlength="300" value="${esc(draft.k)}"></div>` : ''}
-    ${slot.k2 != null ? `<div class="field"><label class="f">${esc(sec.label.k2)}</label><input class="in" id="fK2" maxlength="150" value="${esc(draft.k2)}"></div>` : ''}
+    ${slot.k != null ? `<div class="field"><label class="f" for="fK">${esc(sec.label.k)}</label><input class="in" id="fK" maxlength="300" value="${esc(draft.k)}"></div>` : ''}
+    ${slot.k2 != null ? `<div class="field"><label class="f" for="fK2">${esc(sec.label.k2)}</label><input class="in" id="fK2" maxlength="150" value="${esc(draft.k2)}"></div>` : ''}
   </div>` : ''}
-  <p class="muted" style="font-size:13px;margin:4px 0 0">Ukuran &amp; bentuk kotak mengikuti desain website. Foto otomatis dipotong rapi di tengah.</p>
+  ${W && tersimpan ? `<div class="field"><span class="f">Posisi &amp; hapus</span><div class="chips">
+    <button class="btn sm" id="gKiri" ${pos === 0 ? 'disabled' : ''}>← Geser ke depan</button>
+    <button class="btn sm" id="gKanan" ${pos === urut.length - 1 ? 'disabled' : ''}>Geser ke belakang →</button>
+    <button class="btn sm danger" id="hapusFoto" ${urut.length <= W.min ? 'disabled title="Bagian ini minimal berisi ' + W.min + ' foto"' : ''}>${ICON.trash}Hapus foto ini</button>
+  </div></div>` : ''}
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Ukuran &amp; bentuk kotak mengikuti desain website. Foto otomatis diperkecil dan dipotong rapi di tengah.</p>
 </div>
 <div class="modal-f">
-  ${S.pending.has(slot.id) ? '<button class="btn danger" id="reset" style="margin-right:auto">Batalkan perubahan posisi ini</button>' : '<div class="grow"></div>'}
+  ${S.pending.has(slot.id) && !slot.baru ? '<button class="btn danger" id="reset" style="margin-right:auto">Batalkan perubahan foto ini</button>' : '<div class="grow"></div>'}
   <button class="btn" data-close>Tutup</button>
-  <button class="btn primary" id="ok">Simpan ke daftar perubahan</button>
+  <button class="btn primary" id="ok">${tambahBaru ? 'Tambahkan' : 'Simpan'}</button>
 </div>`);
   const drawNew = () => {
-    const box = $('#baNew', m), sz = $('#baSz', m), berubah = draft.foto || draft.pakai || draft.kosong;
+    const box = $('#baNew', m), sz = $('#baSz', m);
     if (draft.foto) { box.innerHTML = `<img src="${draft.foto.url}" alt="">`; sz.innerHTML = `${draft.foto.w ? `${draft.foto.w}×${draft.foto.h}px · ` : ''}${fmtKB(draft.foto.orig)} → <b>${fmtKB(draft.foto.size)}</b>`; }
-    else if (draft.pakai) { box.innerHTML = `<img src="${esc(imgUrl(draft.pakai))}" alt="">`; sz.textContent = 'Foto dari repo: ' + draft.pakai.split('/').pop(); }
-    else if (draft.kosong) { box.innerHTML = `<div class="slot-empty">${ICON.img}<span>Foto dikosongkan</span></div>`; sz.innerHTML = 'Foto sekarang dipindah ke tab <b>Foto Tidak Terpakai</b> (tidak langsung dihapus).'; }
+    else if (tambahBaru) { box.innerHTML = `<div class="slot-empty">${ICON.img}<span>Belum dipilih</span></div>`; sz.textContent = 'Pilih foto dari HP / komputer.'; }
     else { box.innerHTML = slot.src ? `<img src="${esc(imgUrl(slot.src))}" alt="" style="opacity:.45">` : `<div class="slot-empty">${ICON.img}<span>Belum ada foto</span></div>`; sz.textContent = 'Foto tidak diganti'; }
-    $('#unpick', m).classList.toggle('hidden', !berubah);
+    $('#unpick', m).classList.toggle('hidden', !draft.foto || slot.baru);
   };
   drawNew();
   $('#pick', m).onclick = async () => {
     const f = await pickFile(); if (!f) return;
     busy(true, 'Memperkecil foto…');
-    try { draft.foto = await olahGambar(f, isHero ? S.ukuran.lebarBanner : S.ukuran.lebarGaleri); draft.pakai = null; draft.kosong = false; }
+    try { draft.foto = await olahGambar(f, isHero ? S.ukuran.lebarBanner : S.ukuran.lebarGaleri); }
     catch (e) { toast(esc(e.message), 'bad', 7000); }
     busy(false); drawNew();
   };
-  $('#unpick', m).onclick = () => { draft.foto = null; draft.pakai = null; draft.kosong = false; drawNew(); };
-  $('#repo', m).onclick = async () => { const p = await pilihDariRepo(sec.rasio); if (p) { draft.pakai = p; draft.foto = null; draft.kosong = false; drawNew(); } };
-  if ($('#empty', m)) $('#empty', m).onclick = () => { draft.kosong = true; draft.foto = null; draft.pakai = null; drawNew(); };
-  if ($('#reset', m)) $('#reset', m).onclick = () => { S.pending.delete(slot.id); closeModal(); render(); renderPending(); };
+  $('#unpick', m).onclick = () => { draft.foto = null; drawNew(); };
+  if ($('#reset', m)) $('#reset', m).onclick = () => { S.pending.delete(slot.id); setelahUbah(); };
+  const pindah = arah => {
+    const ids = slotUrut(sec).map(s => s.id), i = ids.indexOf(slot.id), j = i + arah;
+    if (j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    S.susunan.set(sec.nama, ids); rapikanSusunan(sec); setelahUbah('Foto digeser. Tekan <b>Terbitkan</b> agar tampil di website.');
+  };
+  if ($('#gKiri', m)) $('#gKiri', m).onclick = () => pindah(-1);
+  if ($('#gKanan', m)) $('#gKanan', m).onclick = () => pindah(1);
+  if ($('#hapusFoto', m)) $('#hapusFoto', m).onclick = () => {
+    if (!slot.baru && !confirm('Hapus foto ini dari bagian ' + sec.nama + '? Fotonya ikut dihapus dari website saat diterbitkan.')) return;
+    S.susunan.set(sec.nama, slotUrut(sec).map(s => s.id).filter(id => id !== slot.id));
+    S.pending.delete(slot.id); S.baru.delete(slot.id); rapikanSusunan(sec);
+    setelahUbah(slot.baru ? 'Foto baru dibatalkan.' : 'Foto akan dihapus saat diterbitkan.');
+  };
   $('#ok', m).onclick = () => {
     const ch = {};
     if (draft.foto) ch.foto = draft.foto;
-    else if (draft.pakai) ch.pakai = draft.pakai;
-    else if (draft.kosong && slot.src) ch.kosong = true;
     const t = $('#fT', m), k = $('#fK', m), k2 = $('#fK2', m);
-    if (t && t.value.trim() !== (slot.judul || '')) ch.judul = t.value.trim();
-    if (k && k.value.trim() !== (slot.k || '')) ch.k = k.value.trim();
-    if (k2 && k2.value.trim() !== (slot.k2 || '')) ch.k2 = k2.value.trim();
-    if (t && !t.value.trim() && !confirm(sec.label.t + ' dikosongkan. Lanjutkan?')) return;
+    if (t && (slot.baru || t.value.trim() !== (slot.judul || ''))) ch.judul = t.value.trim();
+    if (k && (slot.baru || k.value.trim() !== (slot.k || ''))) ch.k = k.value.trim();
+    if (k2 && (slot.baru || k2.value.trim() !== (slot.k2 || ''))) ch.k2 = k2.value.trim();
+    if (slot.baru) {
+      if (!ch.foto) return toast('Pilih fotonya dulu.', 'bad');
+      if (t && !ch.judul && !confirm(sec.label.t + ' masih kosong. Lanjutkan tanpa ' + sec.label.t.toLowerCase() + '?')) return;
+      S.baru.set(slot.id, slot); S.pending.set(slot.id, ch);
+      if (!tersimpan) S.susunan.set(sec.nama, urut.concat(slot.id));
+      return setelahUbah(tersimpan ? '' : 'Foto ditambahkan. Tekan <b>Terbitkan</b> agar tampil di website.');
+    }
+    if (t && !t.value.trim() && slot.judul && !confirm(sec.label.t + ' dikosongkan. Lanjutkan?')) return;
     if (Object.keys(ch).length) S.pending.set(slot.id, ch); else S.pending.delete(slot.id);
-    closeModal(); renderNav(); render();
-    if (Object.keys(ch).length) toast('Masuk daftar perubahan. Klik <b>Terbitkan</b> agar tampil di website.', '', 2500);
+    setelahUbah(Object.keys(ch).length ? 'Masuk daftar perubahan. Tekan <b>Terbitkan</b> agar tampil di website.' : '');
   };
 }
 
 /* ---------- BILAH PERUBAHAN ---------- */
+function bagianBerubah() {
+  const set = new Set(S.susunan.keys());
+  S.pending.forEach((p, id) => { const s = S.peta && (S.peta.slots.get(id) || S.baru.get(id)); if (s) set.add(s.sec.nama); });
+  return [...set];
+}
 function renderPending() {
-  const bar = $('#pendingBar'), n = S.pending.size, tampil = !!n && diSitus();
+  const bar = $('#pendingBar'), n = jumlahPerubahan(), tampil = !!n && diSitus();
   bar.classList.toggle('hidden', !tampil);
   document.body.classList.toggle('has-pending', tampil);
   if (!tampil) return;
-  const bagian = [...new Set([...S.pending.keys()].map(id => S.peta && S.peta.slots.get(id)?.sec.nama).filter(Boolean))];
   bar.innerHTML = `<div class="pending-in">
-<div class="grow"><b>${n} perubahan belum diterbitkan</b><small>${esc(bagian.join(' · '))}</small></div>
+<div class="grow"><b>${n} perubahan belum diterbitkan</b><small>${esc(bagianBerubah().join(' · '))}</small></div>
 <button class="btn sm ghost-light" id="pbCancel">Batalkan semua</button>
 <button class="btn sm light" id="pbPrev">${ICON.eye}Pratinjau</button>
 <button class="btn sm gold" id="pbPub">Terbitkan</button></div>`;
-  $('#pbCancel').onclick = () => { if (confirm('Batalkan semua perubahan yang belum diterbitkan?')) { S.pending.clear(); renderNav(); render(); } };
+  $('#pbCancel').onclick = () => { if (confirm('Batalkan semua perubahan yang belum diterbitkan?')) { resetPerubahan(); renderNav(); render(); } };
   $('#pbPrev').onclick = () => pratinjau(null, true);
   $('#pbPub').onclick = terbitkan;
 }
 
+
 /* ---------- PRATINJAU WEBSITE ASLI ---------- */
+function susunPratinjau(doc) {
+  S.susunan.forEach((ids, nama) => {
+    const sec = S.peta.bagian.find(b => b.nama === nama); if (!sec || !sec.wadah) return;
+    const w = doc.querySelector(`[data-af-wadah="${CSS.escape(sec.wadah.nama)}"]`); if (!w) return;
+    const anak = [...w.children].filter(c => c.matches('[data-af]') || c.querySelector('[data-af]'));
+    if (!anak.length) return;
+    const idDari = c => (c.matches('[data-af]') ? c : c.querySelector('[data-af]')).getAttribute('data-af');
+    const ada = new Map(anak.map(c => [idDari(c), c])), pola = anak[anak.length - 1], idPola = idDari(pola);
+    const jangkar = doc.createComment('af');
+    w.insertBefore(jangkar, anak[0]);
+    anak.forEach(c => c.remove());
+    ids.forEach(id => {
+      let el = ada.get(id);
+      if (!el) {
+        el = pola.cloneNode(true);
+        [el, ...el.querySelectorAll('*')].forEach(x => ['data-af', 'data-af-t', 'data-af-k', 'data-af-k2'].forEach(a => { if (x.getAttribute(a) === idPola) x.setAttribute(a, id); }));
+      }
+      w.insertBefore(el, jangkar);
+      w.insertBefore(doc.createTextNode('\n'), jangkar);
+    });
+    jangkar.remove();
+    w.setAttribute('data-af-pratinjau', '');
+  });
+}
 function buatPratinjau(fokusBagian) {
   const doc = new DOMParser().parseFromString(S.html, 'text/html');
+  susunPratinjau(doc);
   S.pending.forEach((p, id) => {
     const el = doc.querySelector(`[data-af="${CSS.escape(id)}"]`); if (!el) return;
     if (p.foto) {
       const data = `data:${p.foto.mime};base64,${p.foto.b64}`;
-      if (el.tagName === 'IMG') { el.setAttribute('src', data); el.removeAttribute('srcset'); el.removeAttribute('loading'); }
+      if (el.tagName === 'IMG') { el.setAttribute('src', data); el.removeAttribute('srcset'); el.removeAttribute('loading'); el.removeAttribute('data-af-kosong'); }
       else { const st = (el.getAttribute('style') || '').replace(/--img\s*:\s*url\([^)]*\)\s*;?/g, ''); el.setAttribute('style', `--img:url('${data}');` + st); }
     }
     for (const [a, key] of [['data-af-t', 'judul'], ['data-af-k', 'k'], ['data-af-k2', 'k2']]) {
       if (typeof p[key] === 'string') { const t = doc.querySelector(`[${a}="${CSS.escape(id)}"]`); if (t) t.textContent = p[key]; }
-    }
-    if (p.pakai || p.kosong) {
-      const src = p.pakai || '';
-      if (el.tagName === 'IMG') { el.setAttribute('src', src || 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'); el.removeAttribute('srcset'); }
-      else { const st = (el.getAttribute('style') || '').replace(/--img\s*:\s*url\([^)]*\)\s*;?/g, ''); el.setAttribute('style', (src ? `--img:url('${src}');` : '') + st); }
     }
     el.setAttribute('data-af-pratinjau', '');
   });
   const base = doc.createElement('base'); base.href = site().url || ''; base.target = '_blank';
   doc.head.prepend(base);
   const st = doc.createElement('style');
-  st.textContent = '.reveal{opacity:1!important;transform:none!important}[data-af-pratinjau]{outline:4px solid #F5B50A!important;outline-offset:-4px;box-shadow:0 0 0 6px rgba(245,181,10,.35)!important}';
+  st.textContent = '.reveal{opacity:1!important;transform:none!important}[data-af-pratinjau]:not([data-af-wadah]){outline:4px solid #F5B50A!important;outline-offset:-4px;box-shadow:0 0 0 6px rgba(245,181,10,.35)!important}[data-af-wadah][data-af-pratinjau]{outline:2px dashed #F5B50A!important;outline-offset:6px}';
   doc.head.appendChild(st);
   const sc = doc.createElement('script');
   sc.textContent = "addEventListener('load',function(){setTimeout(function(){var f=" + JSON.stringify(fokusBagian || '').replace(/</g, '\\u003c') +
@@ -578,12 +667,12 @@ function buatPratinjau(fokusBagian) {
   return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
 }
 function pratinjau(bagian, semua) {
-  const n = S.pending.size;
+  const n = jumlahPerubahan();
   const m = openModal(`
 <div class="modal-h"><div class="grow"><h2>Pratinjau ${esc(site().singkat)}${bagian ? ' — ' + esc(bagian) : ''}</h2>
   <small class="muted">${n ? `Ini tampilan website <b>setelah</b> ${n} perubahan diterbitkan. Bagian yang berubah diberi garis kuning.` : 'Belum ada perubahan — ini tampilan website saat ini.'}</small></div>
   <div class="seg"><button class="on" data-w="pc">${ICON.pc}Komputer</button><button data-w="hp">${ICON.hp}HP</button></div>
-  <button class="btn sm ghost" data-close>${ICON.x}</button></div>
+  <button class="btn sm ghost" data-close aria-label="Tutup">${ICON.x}</button></div>
 <div class="modal-b prev-b"><div class="prev-frame" id="pfw"><iframe id="pf" sandbox="allow-scripts" title="Pratinjau website"></iframe></div></div>
 <div class="modal-f"><div class="grow">Tautan di dalam pratinjau dinonaktifkan.</div>
   <button class="btn" data-close>Tutup</button>
@@ -597,21 +686,23 @@ function pratinjau(bagian, semua) {
 async function terbitkan() {
   if (!adaPending()) return;
   const s = site(), edits = [], uploads = [];
+  const cari = id => S.peta.slots.get(id) || S.baru.get(id);
+  for (const id of S.baru.keys()) if (!(S.pending.get(id) || {}).foto) { toast('Ada foto baru yang belum dipilih fotonya.', 'bad'); return; }
   S.pending.forEach((p, id) => {
-    const slot = S.peta.slots.get(id); if (!slot) return;
+    const slot = cari(id); if (!slot) return;
     const e = { id };
     if (p.foto) {
-      const path = `foto/${slug(slot.sec.nama)}/${today()}-${slug(p.judul ?? slot.judul ?? id)}-${uid()}.${p.foto.ext}`;
+      const path = `foto/${slug(slot.sec.nama)}/${today()}-${slug(p.judul || slot.judul || id)}-${uid()}.${p.foto.ext}`;
       uploads.push({ path, foto: p.foto }); e.foto = path;
-    } else if (p.pakai) { e.foto = p.pakai; e.pakaiLagi = true; }
-    else if (p.kosong) e.kosong = true;
+    }
     for (const k of ['judul', 'k', 'k2']) if (typeof p[k] === 'string') e[k] = p[k];
     edits.push(e);
   });
-  const bagian = [...new Set(edits.map(e => S.peta.slots.get(e.id).sec.nama))];
-  const nFoto = edits.filter(e => e.foto).length, nKos = edits.filter(e => e.kosong).length, nTeks = edits.filter(e => 'judul' in e || 'k' in e || 'k2' in e).length;
-  const bag = [nFoto && `ganti ${nFoto} foto`, nKos && `kosongkan ${nKos} foto`, nTeks && `ubah ${nTeks} teks`].filter(Boolean).join(', ');
-  const message = `Dashboard: ${bag} (${bagian.join(', ')})`.slice(0, 120);
+  const susunan = [...S.susunan].map(([nama, ids]) => ({ wadah: S.peta.bagian.find(b => b.nama === nama).wadah.nama, ids }));
+  const h = hitungSusunan(), nBaru = S.baru.size;
+  const nFoto = edits.filter(e => e.foto && !S.baru.has(e.id)).length, nTeks = edits.filter(e => !S.baru.has(e.id) && ('judul' in e || 'k' in e || 'k2' in e)).length;
+  const bag = [nBaru && `tambah ${nBaru} foto`, h.hapus && `hapus ${h.hapus} foto`, h.geser && 'ubah urutan', nFoto && `ganti ${nFoto} foto`, nTeks && `ubah ${nTeks} teks`].filter(Boolean).join(', ');
+  const message = `Dashboard: ${bag} (${bagianBerubah().join(', ')})`.slice(0, 120);
   busy(true, 'Menerbitkan…', '');
   try {
     const files = [];
@@ -621,9 +712,9 @@ async function terbitkan() {
       files.push({ path: uploads[i].path, sha: r.sha });
     }
     step('Menyimpan ke website…');
-    const r = await api('simpan?' + qs(), { body: { message, edits, files } });
+    const r = await api('simpan?' + qs(), { body: { message, edits, files, susunan } });
     uploads.forEach(u => S.localPrev.set(s.id + '|' + u.path, u.foto.url));
-    setHtml(r.html); S.pending.clear(); S.files = null; S.riwayat = null;
+    setHtml(r.html); resetPerubahan(); S.riwayat = null;
     busy(false); renderNav(); render();
     const link = r.commit ? ` <a href="${esc(r.commit)}" target="_blank" rel="noopener">Lihat perubahan</a>` : '';
     const hapus = r.terhapus && r.terhapus.length ? ` ${r.terhapus.length} foto lama dihapus.` : '';
@@ -632,80 +723,6 @@ async function terbitkan() {
     busy(false);
     if (e.status !== 401) toast('<b>Gagal menerbitkan.</b> ' + esc(e.message) + ' Perubahan Anda masih tersimpan di daftar.', 'bad', 9000);
   }
-}
-
-/* ---------- PILIH FOTO DARI REPO ---------- */
-function daftarTakTerpakai() {
-  const dipakai = semuaSrc(S.html);
-  return S.files.files.filter(f => !f.kunci && !dipakai.has(f.rel) && !S.html.includes(f.rel));
-}
-async function pilihDariRepo(rasio) {
-  if (!S.files) {
-    busy(true, 'Membaca foto di repo…');
-    try { S.files = await api('files?' + qs()); } catch (e) { busy(false); toast(esc(e.message), 'bad'); return null; }
-    busy(false);
-  }
-  const list = daftarTakTerpakai();
-  return new Promise(res => {
-    const d = document.createElement('div'); d.className = 'modal'; d.style.zIndex = 55;
-    d.innerHTML = `<div class="modal-box xl"><div class="modal-h"><div class="grow"><h2>Pakai foto dari repo</h2><small class="muted">Foto yang sudah ada di repo tapi tidak sedang tampil di halaman.</small></div><button class="btn sm ghost" data-x>${ICON.x}</button></div>
-  <div class="modal-b">${list.length ? `<div class="grid">${list.map(f => `
-    <button class="slot" data-p="${esc(f.rel)}"><div class="slot-th" style="aspect-ratio:${esc(rasio)}"><img src="${esc(imgUrl(f.rel))}" alt="" loading="lazy"></div>
-    <div class="slot-tx"><b>${esc(f.rel.split('/').pop())}</b><small>${esc(f.rel.split('/').slice(0, -1).join('/'))}</small></div></button>`).join('')}</div>`
-        : emptyBox(ICON.img, 'Tidak ada foto tersedia', 'Semua foto di repo sedang dipakai. Gunakan <b>Unggah foto baru</b>.')}</div></div>`;
-    const tutup = v => { d.remove(); res(v); };
-    d.querySelector('[data-x]').onclick = () => tutup(null);
-    d.addEventListener('mousedown', e => { if (e.target === d) tutup(null); });
-    d.querySelectorAll('[data-p]').forEach(b => b.onclick = () => tutup(b.dataset.p));
-    document.body.appendChild(d);
-  });
-}
-
-/* ---------- FOTO TIDAK TERPAKAI ---------- */
-async function renderFile(v) {
-  if (!S.files) {
-    v.innerHTML = '<div class="loading"><div class="spin"></div>Membaca daftar file di repo…</div>';
-    const s = site();
-    try { const r = await api('files?' + qs()); if (s !== site()) return; S.files = r; }
-    catch (e) { if (s === site() && S.tab === 'file') v.innerHTML = emptyBox(ICON.warn, 'Daftar file tidak bisa dibaca', esc(e.message)); return; }
-    if (S.tab !== 'file') return;
-  }
-  const unused = daftarTakTerpakai();
-  const bisa = f => S.sesi.utama || f.rel.startsWith('foto/');
-  const total = unused.reduce((a, f) => a + f.size, 0);
-  [...S.selFile].forEach(p => { if (!unused.some(f => f.rel === p && bisa(f))) S.selFile.delete(p); });
-  const nSel = S.selFile.size;
-  v.innerHTML = `
-<div class="panel" style="margin-bottom:16px"><h3>Foto yang tidak dipakai di halaman</h3>
-  <p class="d" style="margin:0">Daftar foto di repo yang tidak muncul di halaman website, termasuk foto yang Anda <b>kosongkan</b> dari posisinya. Foto di sini bisa dipasang lagi lewat tombol <b>Pakai foto dari repo</b> saat mengubah posisi, atau dihapus agar repo lebih ringan. Logo &amp; ikon tidak pernah ditampilkan di sini.${S.sesi.utama ? '' : ' Akun Anda hanya bisa menghapus foto yang diunggah lewat dashboard (folder <code class="i">foto/</code>).'}</p></div>
-${unused.length ? `
-<div class="bar"><b>${unused.length} foto · ${fmtKB(total)}</b><div class="grow"></div>
-  ${nSel ? `<button class="btn sm" id="fNone">Batal pilih</button><button class="btn sm danger" id="fDel">${ICON.trash}Hapus ${nSel} foto</button>` : `<button class="btn sm" id="fAll">Pilih semua</button>`}
-  <button class="btn sm" id="fRe">Muat ulang daftar</button></div>
-${S.files.truncated ? '<p class="badge warn" style="margin-bottom:12px">Repo sangat besar, sebagian file mungkin tidak tercantum.</p>' : ''}
-<div class="grid">${unused.map(f => `
-  <div class="card ${S.selFile.has(f.rel) ? 'sel' : ''}">
-    ${bisa(f) ? `<button class="chk" data-sel="${esc(f.rel)}" aria-label="Pilih">${ICON.check}</button>` : ''}
-    <div class="th" data-zoom="${esc(imgUrl(f.rel))}" data-cap="${esc(f.rel)}"><img src="${esc(imgUrl(f.rel))}" alt="" loading="lazy"></div>
-    <div class="bd"><b title="${esc(f.rel)}">${esc(f.rel.split('/').pop())}</b><small>${esc(f.rel.split('/').slice(0, -1).join('/'))} · ${fmtKB(f.size)}</small></div>
-  </div>`).join('')}</div>` : emptyBox(ICON.check, 'Semua foto di repo sedang dipakai', 'Tidak ada foto lama yang perlu dibersihkan.', '<button class="btn sm" id="fRe">Muat ulang daftar</button>')}`;
-  $$('[data-zoom]', v).forEach(el => el.onclick = () => lightbox(el.dataset.zoom, el.dataset.cap));
-  $('#fRe').onclick = () => { S.files = null; render(); };
-  $$('[data-sel]', v).forEach(c => c.onclick = () => { const p = c.dataset.sel; S.selFile.has(p) ? S.selFile.delete(p) : S.selFile.add(p); render(); });
-  if ($('#fAll')) $('#fAll').onclick = () => { unused.filter(bisa).forEach(f => S.selFile.add(f.rel)); render(); };
-  if ($('#fNone')) $('#fNone').onclick = () => { S.selFile.clear(); render(); };
-  if ($('#fDel')) $('#fDel').onclick = () => {
-    const paths = [...S.selFile];
-    confirmBox({
-      title: `Hapus ${paths.length} foto dari repo?`, ok: 'Hapus', danger: true,
-      body: `<div class="confirm-thumbs">${paths.slice(0, 12).map(p => `<img src="${esc(imgUrl(p))}" alt="">`).join('')}${paths.length > 12 ? `<span class="muted">+${paths.length - 12} lagi</span>` : ''}</div><p style="margin:0">Foto-foto ini tidak dipakai di halaman. Setelah dihapus masih bisa dikembalikan dari riwayat GitHub bila perlu.</p>`,
-      onOk: async () => {
-        busy(true, 'Menghapus foto…');
-        try { const r = await api('hapus?' + qs(), { body: { paths } }); setHtml(r.html); S.files = null; S.riwayat = null; S.selFile.clear(); busy(false); render(); toast(`<b>${paths.length} foto dihapus.</b>`, 'ok'); }
-        catch (e) { busy(false); if (e.status !== 401) toast('<b>Gagal menghapus.</b> ' + esc(e.message), 'bad', 8000); }
-      }
-    });
-  };
 }
 
 /* ---------- RIWAYAT LOGIN ---------- */
@@ -816,7 +833,7 @@ function renderAtur(v) {
 
 /* ---------- BERANDA ---------- */
 function renderBeranda(v) {
-  const nPend = S.pending.size, sPend = S.loadedId && S.sites.find(s => s.id === S.loadedId);
+  const nPend = jumlahPerubahan(), sPend = S.loadedId && S.sites.find(s => s.id === S.loadedId);
   v.innerHTML = `
   <section class="grid-statistik" aria-label="Ringkasan">
     <div class="stat"><span class="ikon">${ikon('web')}</span><div><small>Website yang Anda kelola</small><b>${S.sites.length}</b></div></div>
@@ -992,19 +1009,21 @@ function renderBantuan(v) {
     blok('Mengganti foto atau teks di website', [
       'Buka menu <b>Website</b> lalu pilih websitenya (Pesantren, SMP, atau SMK).',
       'Bagian halaman tampil berurutan sama seperti di website. Ketuk foto yang ingin diganti.',
-      'Pilih <b>Unggah foto baru</b> (dari kamera/galeri HP) atau <b>Pakai foto dari repo</b>. Foto otomatis diperkecil.',
-      'Ubah judul/keterangan bila perlu, lalu tekan <b>Simpan ke daftar perubahan</b>.',
-      'Setelah semua selesai, tekan <b>Terbitkan</b> di bilah hijau bawah. Website berubah dalam ±1–2 menit.'
+      'Tekan <b>Ganti dengan foto baru</b> lalu pilih dari kamera/galeri HP. Foto otomatis diperkecil.',
+      'Ubah judul/keterangan bila perlu, lalu tekan <b>Simpan</b>.',
+      'Setelah semua selesai, tekan <b>Terbitkan</b> di bilah bawah. Website berubah dalam ±1–2 menit.'
+    ]),
+    blok('Menambah, menghapus, dan menggeser foto', [
+      'Di bagian seperti Fasilitas, Kegiatan, dan Galeri ada kotak <b>+ Tambah foto</b> di akhir daftar. Ketuk, pilih foto, isi judulnya, lalu <b>Tambahkan</b>.',
+      'Untuk menghapus: ketuk fotonya → <b>Hapus foto ini</b>. Fotonya ikut dihapus dari website saat diterbitkan.',
+      'Untuk mengubah urutan: ketuk fotonya → <b>Geser ke depan</b> / <b>Geser ke belakang</b>.',
+      'Tiap bagian punya batas jumlah foto (tertulis di bawah nama bagian) agar halaman tetap rapi.'
     ]),
     blok('Sebelum menerbitkan', [
-      'Tekan <b>Pratinjau</b> pada bilah hijau untuk melihat tampilan website setelah perubahan (bagian yang berubah diberi garis kuning).',
+      'Tekan <b>Pratinjau</b> pada bilah bawah untuk melihat tampilan website setelah perubahan (bagian yang berubah diberi garis kuning).',
       'Perubahan yang belum diterbitkan hilang bila halaman ditutup, jadi terbitkan setelah selesai.',
-      'Tekan <b>Batalkan semua</b> bila ingin membuang semua perubahan.'
-    ]),
-    blok('Foto tidak terpakai', [
-      'Foto yang dikosongkan atau diganti tidak langsung hilang: foto pindah ke tab <b>Foto Tidak Terpakai</b>.',
-      'Dari sana foto bisa dipasang lagi lewat <b>Pakai foto dari repo</b>, atau dihapus agar website lebih ringan.',
-      'Logo dan ikon tidak pernah bisa dihapus.'
+      'Tekan <b>Batalkan semua</b> bila ingin membuang semua perubahan.',
+      'Foto lama yang diganti atau dihapus otomatis dibuang dari website agar tetap ringan.'
     ]),
     S.sesi.utama ? blok('Kelola pengguna (Admin Utama)', [
       'Buka <b>Kelola Pengguna</b> → <b>Tambah pengguna</b>. Isi nama, username, peran, dan website.',

@@ -8,7 +8,7 @@ Keputusan 6 Desember 2026: **tetap memakai Cloudflare Workers**. Rencana pindah 
 | --- | --- | --- |
 | 1 | Akun dikelola dari dashboard (KV): tambah, ubah peran/website, nonaktifkan, reset password, password sementara wajib diganti | **Selesai** (cabang `dashboard-v2`) |
 | 2 | Tampilan baru: sidebar ala Arsip Digital (laci di HP), Beranda, Kelola Pengguna, Ganti Password, Bantuan, tema gelap | **Selesai** (cabang `dashboard-v2`) |
-| 3 | Tambah/hapus/urutkan foto di bagian halaman (`data-af-wadah`) + perombakan HTML/CSS ketiga website | Berikutnya |
+| 3 | Tambah/hapus/geser foto di bagian halaman (`data-af-wadah`), tab Foto Tidak Terpakai dihapus | **Selesai** (cabang `tahap-3` + `dashboard-v2` di website) |
 | 4 | Halaman Galeri (album) di ketiga website + menu Galeri di dashboard | Setelah tahap 3 |
 | 5 | Domain `admin.alfalahrumbia.com` | Opsional |
 
@@ -42,16 +42,17 @@ assets/fonts/         Plus Jakarta Sans (OFL)
 worker.js             server: login, akun, GitHub, riwayat
 dev/server-lokal.mjs  menjalankan dashboard di komputer tanpa Cloudflare/GitHub
 dev/uji-akun.mjs      uji otomatis aturan akun (29 pemeriksaan)
+dev/uji-wadah.mjs     uji tambah/hapus/geser foto di ketiga website
 ```
 
-## Tahap 3: rencana tambah foto (belum dikerjakan)
+## Tahap 3: tambah / hapus / geser foto
 
-- Penanda baru di HTML website:
-  - `data-af-wadah` + `data-af-maks="12"` pada wadah foto;
-  - `<template data-af-pola>` sebagai pola satu foto baru.
-- Dashboard menambah foto dengan menyalin pola. Server memvalidasi batas jumlah dan tidak boleh menyentuh `data-af-kunci`.
-- CSS Fasilitas/Galeri/Kegiatan diganti menjadi grid yang rapi untuk berapa pun jumlah fotonya.
-- Diuji di cabang website terpisah sebelum digabung.
+- Penanda di HTML website: `data-af-wadah="<nama>"` + `data-af-maks` (dan opsional `data-af-min`) pada grid pembungkus. Setiap anak langsung = satu foto ber-`data-af`.
+- Foto baru = salinan anak **terakhir** dengan nama posisi baru (mis. `fasilitas-10`); teks diisi dari dashboard. Tidak perlu `<template>`.
+- Server (`susunWadah` di worker.js) memvalidasi: tidak ganda, batas min/maks, nama baru belum dipakai, foto baru wajib ada fotonya.
+- Foto yang dihapus atau diganti ikut dihapus filenya (kecuali logo/ikon).
+- Batas: Fasilitas 12, Kegiatan/Berita 12, Galeri 12, Kegiatan Harian 16.
+- Uji: `node dev/uji-wadah.mjs` (memakai index.html asli ketiga website).
 
 ## Keputusan yang masih terbuka
 

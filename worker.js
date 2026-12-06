@@ -90,10 +90,8 @@ async function route(req, env, url, ctx) {
   if (!boleh(sesi, id)) throw err(403, 'Akun Anda tidak punya akses ke website ini.');
 
   if (p === '/api/page' && m === 'GET') return getPage(env, site);
-  if (p === '/api/files' && m === 'GET') return getFiles(env, site);
   if (p === '/api/blob' && m === 'POST') return putBlob(req, env, site);
   if (p === '/api/simpan' && m === 'POST') return catatHasil(await simpan(req, env, site, sesi), log, sesi, id, 'terbit');
-  if (p === '/api/hapus' && m === 'POST') return catatHasil(await hapusFile(req, env, site, sesi), log, sesi, id, 'hapus');
   throw err(404, 'Alamat API tidak ditemukan.');
 }
 
@@ -365,14 +363,6 @@ async function getPage(env, site) {
   return json({ html, commit: ref.object.sha, repo: { private: !!info.private, push: !!(info.permissions && info.permissions.push) } });
 }
 
-async function getFiles(env, site) {
-  const t = await gh(env, site, `${repoPath(site)}/git/trees/${encodeURIComponent(site.branch)}?recursive=1`);
-  const a = site.akar ? site.akar.replace(/^\/+|\/+$/g, '') + '/' : '';
-  const files = t.tree
-    .filter(x => x.type === 'blob' && IMG_EXT.test(x.path) && (!a || x.path.startsWith(a)))
-    .map(x => { const rel = a ? x.path.slice(a.length) : x.path; return { rel, size: x.size || 0, kunci: DILINDUNGI.test(rel) }; });
-  return json({ truncated: !!t.truncated, files });
-}
 
 /* Unggah 1 foto. Isi permintaan diteruskan apa adanya (tanpa diurai) ke GitHub
    ({"content":"<base64>","encoding":"base64"}) supaya Worker hemat CPU. */
@@ -387,8 +377,13 @@ async function putBlob(req, env, site) {
    versi TERBARU di GitHub, jadi suntingan lain di file itu tidak tertimpa. */
 async function simpan(req, env, site, sesi) {
   const b = await req.json().catch(() => null);
-  if (!b || !Array.isArray(b.edits) || !b.edits.length) throw err(400, 'Tidak ada perubahan untuk disimpan.');
-  if (b.edits.length > 100) throw err(400, 'Terlalu banyak perubahan sekaligus (maks. 100).');
+  if (b && !Array.isArray(b.edits)) b.edits = [];
+  const susunan = b && Array.isArray(b.susunan) ? b.susunan : [];
+  if (!b || (!b.edits.length && !susunan.length)) throw err(400, 'Tidak ada perubahan untuk disimpan.');
+  if (b.edits.length > 100 || susunan.length > 20) throw err(400, 'Terlalu banyak perubahan sekaligus (maks. 100).');
+  for (const s of susunan) {
+    if (!s || !SLOT_ID.test(s.wadah) || !Array.isArray(s.ids) || s.ids.length > 60 || !s.ids.every(i => SLOT_ID.test(i))) throw err(400, 'Susunan foto tidak valid.');
+  }
   const files = Array.isArray(b.files) ? b.files : [];
   for (const f of files) {
     if (!f || !NEW_FILE.test(f.path) || !/^[0-9a-f]{40}$/.test(f.sha)) throw err(400, 'Nama file foto tidak diizinkan: ' + (f && f.path));
@@ -405,9 +400,19 @@ async function simpan(req, env, site, sesi) {
   return commitHtml(env, site, pesan, html => {
     const lama = [];
     let h = html;
+    // 1) tambah / hapus / urutkan foto di wadah (data-af-wadah)
+    for (const s of susunan) {
+      const r = susunWadah(h, s.wadah, s.ids, lama);
+      h = r.html;
+      for (const id of r.baru) {
+        const e = b.edits.find(x => x.id === id);
+        if (!e || e.foto == null) throw err(400, 'Foto baru (' + id + ') belum dipilih.');
+      }
+    }
+    // 2) ganti foto & teks per posisi
     for (const e of b.edits) {
       if (e.foto != null) h = setFoto(h, e.id, e.foto, lama);
-      if (e.kosong === true) h = kosongkanFoto(h, e.id); // foto lama TIDAK dihapus → masuk "Foto Tidak Terpakai"
+      if (e.kosong === true) h = kosongkanFoto(h, e.id, lama);
       if (typeof e.judul === 'string') { h = setTeks(h, 'data-af-t', e.id, teks(e.judul, 150)); h = setAlt(h, e.id, teks(e.judul, 150)); }
       if (typeof e.k === 'string') h = setTeks(h, 'data-af-k', e.id, teks(e.k, 300));
       if (typeof e.k2 === 'string') h = setTeks(h, 'data-af-k2', e.id, teks(e.k2, 150));
@@ -418,19 +423,6 @@ async function simpan(req, env, site, sesi) {
   });
 }
 
-async function hapusFile(req, env, site, sesi) {
-  const b = await req.json().catch(() => null);
-  const paths = b && Array.isArray(b.paths) ? [...new Set(b.paths)] : [];
-  if (!paths.length || paths.length > 200) throw err(400, 'Pilih 1–200 file.');
-  for (const p of paths) if (!amanPath(p) || !IMG_EXT.test(p)) throw err(400, 'File tidak valid: ' + p);
-  return commitHtml(env, site, `Dashboard: hapus ${paths.length} foto tidak terpakai — oleh ${sesi.u}`, html => {
-    for (const p of paths) {
-      if (dipakai(html, p)) throw err(409, 'Foto masih dipakai di halaman: ' + p);
-      if (!bolehHapus(p, sesi, html)) throw err(403, DILINDUNGI.test(p) ? 'Logo/ikon dilindungi dan tidak bisa dihapus: ' + p : 'Hanya admin utama yang boleh menghapus file lama di luar folder foto/: ' + p);
-    }
-    return { html: null, files: [], dels: paths, wajibHapus: true };
-  });
-}
 
 async function commitHtml(env, site, pesan, ubah) {
   const R = repoPath(site), br = encodeURIComponent(site.branch);
@@ -497,10 +489,72 @@ function setFoto(html, id, path, lama) {
   return html.slice(0, m.index) + tag + html.slice(m.index + m[0].length);
 }
 const GIF_KOSONG = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-function kosongkanFoto(html, id) {
+/* src / url foto pada tag pembuka elemen bertanda data-af */
+function fotoDariTag(tag) {
+  if (/^<img\b/i.test(tag)) return getAttr(tag, 'src');
+  const u = (getAttr(tag, 'style') || '').match(/--img\s*:\s*url\(\s*(['"]?)([^'")]+)\1\s*\)/);
+  return u ? u[2] : null;
+}
+
+/* ---------- wadah foto: tambah / hapus / urutkan ----------
+   <div class="fas-grid" data-af-wadah="fasilitas" data-af-maks="12">
+     <figure>…<img data-af="fasilitas-1">…</figure>   ← satu "anak" = satu foto
+   Foto baru = salinan anak terakhir dengan id baru (data-af, -t, -k, -k2). */
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+function cariWadah(html, nama) {
+  const m = cariSatu(html, new RegExp(`<([a-zA-Z][\\w-]*)\\b[^>]*?\\sdata-af-wadah="${nama}"[^>]*>`, 'g'), 'wadah ' + nama);
+  const isiMulai = m.index + m[0].length, anak = [];
+  const TAG = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w:-]*)\b(?:[^>"']|"[^"]*"|'[^']*')*?(\/?)>/g;
+  TAG.lastIndex = isiMulai;
+  let depth = 0, mulai = -1, t;
+  while ((t = TAG.exec(html))) {
+    if (t[0].startsWith('<!--')) continue;
+    const nm = t[2].toLowerCase();
+    if (t[1] === '/') {
+      if (depth === 0) {
+        return { tag: m[0], isiMulai, isiAkhir: t.index, anak, maks: Math.min(60, +getAttr(m[0], 'data-af-maks') || 12), min: Math.max(1, +getAttr(m[0], 'data-af-min') || 1) };
+      }
+      depth--;
+      if (depth === 0) anak.push({ a: mulai, b: t.index + t[0].length });
+    } else if (t[3] === '/' || VOID.has(nm)) {
+      if (depth === 0) anak.push({ a: t.index, b: t.index + t[0].length });
+    } else {
+      if (depth === 0) mulai = t.index;
+      depth++;
+    }
+  }
+  throw err(409, `Wadah foto "${nama}" tidak tertutup dengan benar di ${HALAMAN}.`);
+}
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function susunWadah(html, nama, ids, lama) {
+  const W = cariWadah(html, nama);
+  if (!W.anak.length) throw err(409, `Wadah foto "${nama}" kosong; tidak ada pola untuk foto baru.`);
+  const items = W.anak.map(c => {
+    const s = html.slice(c.a, c.b), m = s.match(/<[a-zA-Z][\w-]*\b[^>]*?\sdata-af="([^"]+)"[^>]*>/);
+    if (!m) throw err(409, `Ada isi wadah "${nama}" yang bukan foto bertanda data-af.`);
+    return { s, id: m[1], tag: m[0] };
+  });
+  if (new Set(ids).size !== ids.length) throw err(400, 'Ada foto ganda di susunan.');
+  if (ids.length < W.min) throw err(400, `Bagian ini minimal berisi ${W.min} foto.`);
+  if (ids.length > W.maks) throw err(400, `Bagian ini maksimal berisi ${W.maks} foto.`);
+  const ada = new Map(items.map(i => [i.id, i])), pola = items[items.length - 1], baru = [];
+  const out = ids.map(id => {
+    if (ada.has(id)) return ada.get(id).s;
+    if (new RegExp(`\\sdata-af(?:-t|-k|-k2)?="${escRe(id)}"`).test(html) || baru.includes(id)) throw err(400, 'Nama posisi foto baru sudah dipakai: ' + id);
+    baru.push(id);
+    return pola.s.replace(new RegExp(`(\\sdata-af(?:-t|-k|-k2)?=")${escRe(pola.id)}"`, 'g'), `$1${id}"`);
+  });
+  for (const i of items) if (!ids.includes(i.id)) { const f = fotoDariTag(i.tag); if (f) lama.push(f); }
+  const pemisah = W.anak.length > 1 ? html.slice(W.anak[0].b, W.anak[1].a) : '\n';
+  const awal = html.slice(W.isiMulai, W.anak[0].a), akhir = html.slice(W.anak[W.anak.length - 1].b, W.isiAkhir);
+  return { html: html.slice(0, W.isiMulai) + awal + out.join(pemisah) + akhir + html.slice(W.isiAkhir), baru };
+}
+
+function kosongkanFoto(html, id, lama = []) {
   const m = cariSatu(html, new RegExp(`<([a-zA-Z][\\w-]*)\\b[^>]*?\\sdata-af="${id}"[^>]*>`, 'g'), id);
   let tag = m[0];
   if (/data-af-kunci/.test(tag)) throw err(403, 'Posisi ini dikunci.');
+  const f = fotoDariTag(tag); if (f) lama.push(f);
   if (m[1].toLowerCase() === 'img') {
     tag = setAttr(delAttr(setAttr(tag, 'src', GIF_KOSONG), 'srcset'), 'data-af-kosong', '');
   } else {

@@ -19,7 +19,8 @@ const AKAR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOKUMEN = path.resolve(AKAR, '..');
 const PORT = Number(process.env.PORT || 8787);
 const REPO_LOKAL = {
-  'AlfalahRumbia/alfalah.website': path.join(DOKUMEN, 'Website', 'alfalah.website'),
+  // pakai worktree cabang dashboard-v2 bila ada (berisi tanda data-af-wadah)
+  'AlfalahRumbia/alfalah.website': [path.join(DOKUMEN, 'Website', 'alfalah.website-v2'), path.join(DOKUMEN, 'Website', 'alfalah.website')].find(p => fs.existsSync(p)),
   'smp-alfalahrumbia/smp.alfalah': path.join(DOKUMEN, 'smp.alfalah'),
   'AlfalahRumbia/smk.alfalah': path.join(DOKUMEN, 'smk.alfalah'),
 };
@@ -59,6 +60,7 @@ globalThis.fetch = async (input, init = {}) => {
   const sisa = m[3] || '', metode = init.method || 'GET';
   if (!sisa) return j({ private: false, permissions: { push: true } });
   if (sisa.startsWith('/git/ref/')) return j({ object: { sha: 'lokal000' } });
+  if (sisa.startsWith('/git/commits/') && metode === 'GET') return j({ sha: 'lokal000', tree: { sha: 'pohon000' } });
   if (sisa.startsWith('/contents/') && metode === 'GET') {
     const f = path.join(repo, decodeURIComponent(sisa.slice(10)));
     return fs.existsSync(f) ? new Response(fs.readFileSync(f, 'utf8')) : j({ message: 'Not Found' }, 404);
@@ -75,7 +77,8 @@ globalThis.fetch = async (input, init = {}) => {
   }
   // semua penulisan: pura-pura sukses, tidak menyentuh file
   console.log('[github tiruan] ' + metode + ' ' + sisa + ' (tidak ditulis)');
-  return j({ sha: 'lokal' + Date.now(), html_url: null, object: { sha: 'lokal' } }, 201);
+  const sha = [...crypto.getRandomValues(new Uint8Array(20))].map(b => b.toString(16).padStart(2, '0')).join('');
+  return j({ sha, html_url: null, object: { sha } }, 201);
 };
 
 const worker = (await import(pathToFileURL(path.join(AKAR, 'worker.js')).href)).default;

@@ -31,9 +31,10 @@ Posisi foto ditandai langsung di `index.html` tiap website (tidak mengubah tampi
 | `data-af-k` / `data-af-k2` | Teks tambahan (mis. jam mulai / selesai) |
 | `data-af-label-t`, `data-af-label-k`, `data-af-label-k2` (di section) | Nama kolom isian di dashboard |
 | `data-af-kunci="Logo header"` | **Dikunci** — tampil di peta, tidak bisa diubah/dihapus |
+| `data-af-wadah="fasilitas" data-af-maks="12"` (pada grid pembungkus) | Foto di bagian ini bisa **ditambah, dihapus, dan digeser**. Isinya harus anak langsung yang masing-masing punya `data-af`. Foto baru meniru foto terakhir. `data-af-min` (bawaan 1) = jumlah minimal |
 
 Foto baru disimpan di folder `foto/<nama-bagian>/` (format WebP). Foto lama yang **diganti** otomatis dihapus bila tidak dipakai lagi.
-Foto yang **dikosongkan** tidak dihapus: filenya pindah ke tab *Foto Tidak Terpakai* (bisa dipasang lagi lewat *Pakai foto dari repo* atau dihapus). Posisi kosong ditandai `data-af-kosong` di HTML.
+Foto yang **dihapus** dari bagian juga otomatis dihapus filenya. (Tab *Foto Tidak Terpakai* sudah ditiadakan.)
 File yang namanya mengandung `logo`, `favicon`, atau `icon` **tidak pernah** bisa dihapus lewat dashboard.
 
 Untuk menambah posisi baru: beri tanda `data-af="nama-unik"` pada `<img>` (dan `data-af-t` pada judulnya) di dalam section yang punya `data-af-bagian`, lalu push.
